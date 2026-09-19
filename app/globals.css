@@ -1,26 +1,64 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Primary brand colors */
+  --color-primary: #0C18CC;
+  --color-ink: #181818;
+  --color-white: #FFFFFF;
+
+  /* Primary color scale */
+  --primary-50:  #F0F1FF;
+  --primary-100: #E1E3FF;
+  --primary-200: #C3C7FF;
+  --primary-300: #A5AAFF;
+  --primary-400: #6F76F2;
+  --primary-500: #3D46E0;
+  --primary-600: #1F2AD4;
+  --primary-700: #0C18CC;
+  --primary-800: #09139F;
+  --primary-900: #060D70;
+  --primary-950: #030638;
+
+  /* Semantic colors */
+  --background: var(--color-white);
+  --foreground: var(--color-ink);
 }
 
 @theme inline {
+  /* Brand colors */
+  --color-primary: var(--color-primary);
+  --color-ink: var(--color-ink);
+  --color-white: var(--color-white);
+
+  /* Primary scale */
+  --color-primary-50: var(--primary-50);
+  --color-primary-100: var(--primary-100);
+  --color-primary-200: var(--primary-200);
+  --color-primary-300: var(--primary-300);
+  --color-primary-400: var(--primary-400);
+  --color-primary-500: var(--primary-500);
+  --color-primary-600: var(--primary-600);
+  --color-primary-700: var(--primary-700);
+  --color-primary-800: var(--primary-800);
+  --color-primary-900: var(--primary-900);
+  --color-primary-950: var(--primary-950);
+
+  /* Semantic colors */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Font families */
+  --font-heading: var(--font-nohemi), var(--font-nohemi-medium), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-rubik), var(--font-rubik-italic), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-rubik), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
 }

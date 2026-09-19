@@ -1,15 +1,30 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import LocalFont from "next/font/local";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const nohemi = LocalFont({
+  src: "../public/fonts/Nohemi-Regular-BF6a4e01a26b011.ttf",
+  variable: "--font-nohemi",
+  weight: "400",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const nohemiMedium = LocalFont({
+  src: "../public/fonts/Nohemi-Medium-BF6a4e01a26b011.ttf",
+  variable: "--font-nohemi-medium",
+  weight: "500",
+});
+
+const rubik = LocalFont({
+  src: "../public/fonts/Rubik-VariableFont_wght.ttf",
+  variable: "--font-rubik",
+  weight: "100 900",
+});
+
+const rubikItalic = LocalFont({
+  src: "../public/fonts/Rubik-Italic-VariableFont_wght.ttf",
+  variable: "--font-rubik-italic",
+  weight: "100 900",
+  style: "italic",
 });
 
 export const metadata: Metadata = {
@@ -21,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${nohemi.variable} ${nohemiMedium.variable} ${rubik.variable} ${rubikItalic.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
