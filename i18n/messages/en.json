@@ -1,0 +1,55 @@
+{
+  "common": {
+    "appName": "Jafan University",
+    "home": "Home",
+    "programs": "Programs",
+    "apply": "Apply",
+    "verify": "Verify Diploma",
+    "language": "Language",
+    "readMore": "Read more",
+    "viewAll": "View all"
+  },
+  "home": {
+    "title": "Welcome to Jafan University",
+    "subtitle": "Academic excellence and innovation to shape the leaders of tomorrow.",
+    "hero": {
+      "title": "Your future starts here",
+      "description": "Discover our academic programs, distinguished faculty, and a vibrant campus dedicated to your success.",
+      "cta": "Apply now"
+    },
+    "viewAll": "View all",
+    "programs": {
+      "title": "Our Programs",
+      "description": "Explore our faculties and find the program that matches your ambitions."
+    },
+    "stats": {
+      "students": "Students",
+      "programs": "Programs",
+      "faculty": "Faculty",
+      "graduates": "Graduates"
+    }
+  },
+  "programs": {
+    "title": "Our Academic Programs",
+    "description": "Explore our full range of training offerings across our various faculties.",
+    "learnMore": "Learn more about this program",
+    "duration": "Duration",
+    "degree": "Degree"
+  },
+  "apply": {
+    "title": "Apply",
+    "description": "Start your university journey by submitting your application.",
+    "startApplication": "Start my application",
+    "requirements": "Admission Requirements",
+    "documents": "Required Documents"
+  },
+  "verify": {
+    "title": "Diploma Verification",
+    "description": "Verify the authenticity of a diploma issued by Jafan University.",
+    "inputLabel": "Diploma Number",
+    "inputPlaceholder": "Enter the diploma number",
+    "verifyButton": "Verify",
+    "notFound": "Diploma not found. Please check the number and try again.",
+    "found": "Diploma verified successfully"
+  }
+}

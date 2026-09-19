@@ -1,9 +1,6 @@
-import React from 'react'
+import { redirect } from "next/navigation";
+import { defaultLocale } from "@/i18n/config";
 
-const Home = () => {
-  return (
-    <div className='text-5xl underline bg-background text-primary font-rubik'>welcome to jafan University</div>
-  )
+export default function RootPage() {
+  redirect(`/${defaultLocale}`);
 }
-
-export default Home

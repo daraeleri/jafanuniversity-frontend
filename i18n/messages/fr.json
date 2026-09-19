@@ -1,0 +1,55 @@
+{
+  "common": {
+    "appName": "Jafan Université",
+    "home": "Accueil",
+    "programs": "Programmes",
+    "apply": "Candidater",
+    "verify": "Vérifier un diplôme",
+    "language": "Langue",
+    "readMore": "En savoir plus",
+    "viewAll": "Voir tout"
+  },
+  "home": {
+    "title": "Bienvenue à Jafan Université",
+    "subtitle": "Excellence académique et innovation pour former les leaders de demain.",
+    "hero": {
+      "title": "Votre avenir commence ici",
+      "description": "Découvrez nos programmes d'études, notre corps professoral distingué et un campus vibrant dédié à votre réussite.",
+      "cta": "Postuler maintenant"
+    },
+    "viewAll": "Voir tout",
+    "programs": {
+      "title": "Nos Programmes",
+      "description": "Explorez nos facultés et trouvez le programme qui correspond à vos ambitions."
+    },
+    "stats": {
+      "students": "Étudiants",
+      "programs": "Programmes",
+      "faculty": "Corps professoral",
+      "graduates": "Diplômés"
+    }
+  },
+  "programs": {
+    "title": "Nos Programmes d'Études",
+    "description": "Découvrez l'ensemble de nos offres de formation à travers nos différentes facultés.",
+    "learnMore": "En savoir plus sur ce programme",
+    "duration": "Durée",
+    "degree": "Diplôme"
+  },
+  "apply": {
+    "title": "Candidater",
+    "description": "Commencez votre parcours universitaire en soumettant votre candidature.",
+    "startApplication": "Commencer ma candidature",
+    "requirements": "Conditions d'admission",
+    "documents": "Documents requis"
+  },
+  "verify": {
+    "title": "Vérification de Diplôme",
+    "description": "Vérifiez l'authenticité d'un diplôme délivré par Jafan Université.",
+    "inputLabel": "Numéro du diplôme",
+    "inputPlaceholder": "Entrez le numéro du diplôme",
+    "verifyButton": "Vérifier",
+    "notFound": "Diplôme non trouvé. Veuillez vérifier le numéro et réessayer.",
+    "found": "Diplôme vérifié avec succès"
+  }
+}
