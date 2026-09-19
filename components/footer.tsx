@@ -131,7 +131,7 @@ export default function Footer() {
       <div className="mx-auto max-w-[88vw] overflow-hidden py-8">
         <div className="flex animate-marquee whitespace-nowrap">
           {[...marqueeItems, ...marqueeItems].map((item, i) => (
-            <span key={i} className="mx-4 font-heading text-5xl font-bold text-ink/10 md:text-7xl">
+            <span key={i} className="mx-4 font-heading text-2xl font-bold text-ink/10 md:text-3xl">
               {item}
               <span className="mx-4 text-ink/10">•</span>
             </span>
