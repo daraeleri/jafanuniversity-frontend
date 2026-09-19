@@ -165,4 +165,5 @@ export default function ParticleText({ text }: { text: string }) {
       style={{ display: "block" }}
     />
   );
+  
 }
