@@ -44,7 +44,7 @@ export default function Footer() {
   return (
     <footer className="w-full">
       {/* Tagline */}
-      <div className="mx-auto max-w-[88vw] px-8 pt-16 pb-10">
+      <div className="mx-auto max-w-[92vw] px-8 pt-16 pb-10">
         <p className="font-heading text-2xl font-medium text-ink">
           One institution.
           <br />
@@ -52,12 +52,12 @@ export default function Footer() {
         </p>
       </div>
 
-      <div className="mx-auto max-w-[88vw] px-8">
+      <div className="mx-auto max-w-[92vw] px-8">
         <div className="h-px bg-ink/20" />
       </div>
 
       {/* Socials + Company + Payments */}
-      <div className="mx-auto grid max-w-[88vw] grid-cols-1 gap-12 px-8 py-16 md:grid-cols-[1fr_2fr_1fr]">
+      <div className="mx-auto grid max-w-[92vw] grid-cols-1 gap-12 px-8 py-16 md:grid-cols-[1fr_2fr_1fr]">
         {/* Socials */}
         <div>
           <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
@@ -117,7 +117,7 @@ export default function Footer() {
       </div>
 
       {/* Industries / Services Marquee */}
-      <div className="mx-auto max-w-[88vw] px-8">
+      <div className="mx-auto max-w-[92vw] px-8">
         <div className="flex gap-4">
           <span className="rounded-full border border-ink/20 px-4 py-1.5 font-body text-xs font-medium uppercase tracking-wider text-ink">
             Programs
@@ -139,12 +139,12 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-[88vw] px-8">
+      <div className="mx-auto max-w-[92vw] px-8">
         <div className="h-px bg-ink/20" />
       </div>
 
       {/* Bottom Info */}
-      <div className="mx-auto grid max-w-[88vw] grid-cols-1 gap-12 px-8 py-16 md:grid-cols-3">
+      <div className="mx-auto grid max-w-[92vw] grid-cols-1 gap-12 px-8 py-16 md:grid-cols-3">
         {/* Head Office */}
         <div>
           <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
@@ -204,12 +204,12 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-[88vw] px-8">
+      <div className="mx-auto max-w-[92vw] px-8">
         <div className="h-px bg-ink/20" />
       </div>
 
       {/* Copyright */}
-      <div className="mx-auto max-w-[88vw] px-8 py-6">
+      <div className="mx-auto max-w-[92vw] px-8 py-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="font-body text-xs uppercase tracking-wider text-ink/50">
             © {new Date().getFullYear()} Jafan University
@@ -229,7 +229,7 @@ export default function Footer() {
       </div>
 
       {/* Dotted Particle Text */}
-      <div className="mx-auto max-w-[88vw] px-8 pb-8">
+      <div className="mx-auto max-w-[92vw] px-8 pb-8">
         <ParticleText text="JAFAN UNIVERSITY" />
       </div>
     </footer>
