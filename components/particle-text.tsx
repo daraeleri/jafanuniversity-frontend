@@ -164,6 +164,5 @@ export default function ParticleText({ text }: { text: string }) {
       className="h-[120px] w-full md:h-[180px]"
       style={{ display: "block" }}
     />
-  );
-  
+  ); 
 }
