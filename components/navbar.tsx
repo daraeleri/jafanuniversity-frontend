@@ -34,7 +34,6 @@ export default function Navbar() {
     router.push(segments.join("/"));
   };
 
-  const otherLocale = locale === "fr" ? "en" : "fr";
 
   const links = [
     { label: t("about"), href: `/${locale}/about` },
@@ -49,7 +48,7 @@ export default function Navbar() {
       <header
         className={`fixed top-0 left-0 z-50 w-full transition-all duration-300 ${
           scrolled
-            ? "bg-white/90 backdrop-blur-md shadow-sm"
+            ? "bg-white backdrop-blur-md"
             : "bg-transparent"
         }`}
       >
