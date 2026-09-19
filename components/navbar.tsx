@@ -53,7 +53,7 @@ export default function Navbar() {
             : "bg-transparent"
         }`}
       >
-        <nav className="mx-auto flex max-w-[88vw] items-center justify-between px-8 py-5">
+        <nav className="mx-auto flex max-w-[92vw] items-center justify-between px-8 py-5">
           {/* Logo */}
           <Link
             href={`/${locale}`}
