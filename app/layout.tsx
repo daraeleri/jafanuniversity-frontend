@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import LocalFont from "next/font/local";
 import "./globals.css";
+import { LenisProvider } from "@/components/lenis-provider";
 
 const nohemi = LocalFont({
   src: "../public/fonts/Nohemi-Regular-BF6a4e01a26b011.ttf",
@@ -33,7 +34,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${nohemi.variable} ${nohemiMedium.variable} ${rubik.variable} ${rubikItalic.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-body">{children}</body>
+      <body className="min-h-full flex flex-col font-body">
+        <LenisProvider>{children}</LenisProvider>
+      </body>
     </html>
   );
 }
