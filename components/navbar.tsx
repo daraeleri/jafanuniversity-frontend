@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Container from "@/components/container";
 import { useTranslations } from "next-intl";
 import { useLocale } from "next-intl";
 import { useRouter, usePathname } from "next/navigation";
@@ -52,7 +53,7 @@ export default function Navbar() {
             : "bg-transparent"
         }`}
       >
-        <nav className="mx-auto flex max-w-[92vw] items-center justify-between px-8 py-5">
+        <Container as="nav" className="flex items-center justify-between py-5">
           {/* Logo */}
           <Link
             href={`/${locale}`}
@@ -116,7 +117,7 @@ export default function Navbar() {
               />
             </button>
           </div>
-        </nav>
+        </Container>
       </header>
 
       {/* Mobile Menu Overlay */}
