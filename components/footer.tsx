@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import ParticleText from "@/components/particle-text";
+import Container from "@/components/container";
 
 const socials = [
   { name: "LinkedIn", href: "#", icon: "in" },
@@ -43,81 +44,79 @@ const marqueeItems = [
 export default function Footer() {
   return (
     <footer className="w-full">
-      {/* Tagline */}
-      <div className="mx-auto max-w-[92vw] px-8 pt-16 pb-10">
-        <p className="font-heading text-2xl font-medium text-ink">
-          One institution.
-          <br />
-          Every step of the journey.
-        </p>
-      </div>
+      <Container>
+        {/* Tagline */}
+        <div className="pt-16 pb-10">
+          <p className="font-heading text-2xl font-medium text-ink">
+            One institution.
+            <br />
+            Every step of the journey.
+          </p>
+        </div>
 
-      <div className="mx-auto max-w-[92vw] px-8">
         <div className="h-px bg-ink/20" />
-      </div>
 
-      {/* Socials + Company + Payments */}
-      <div className="mx-auto grid max-w-[92vw] grid-cols-1 gap-12 px-8 py-16 md:grid-cols-[1fr_2fr_1fr]">
-        {/* Socials */}
-        <div>
-          <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-            Socials
-          </p>
-          <div className="mt-4 flex gap-3">
-            {socials.map((s) => (
-              <Link
-                key={s.name}
-                href={s.href}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-ink/20 text-sm font-semibold text-ink transition-colors hover:border-ink/60"
-              >
-                {s.icon}
-              </Link>
-            ))}
+        {/* Socials + Company + Payments */}
+        <div className="grid grid-cols-1 gap-12 py-16 md:grid-cols-[1fr_2fr_1fr]">
+          {/* Socials */}
+          <div>
+            <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
+              Socials
+            </p>
+            <div className="mt-4 flex gap-3">
+              {socials.map((s) => (
+                <Link
+                  key={s.name}
+                  href={s.href}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-ink/20 text-sm font-semibold text-ink transition-colors hover:border-ink/60"
+                >
+                  {s.icon}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Company Links */}
+          <div>
+            <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
+              University
+            </p>
+            <div className="mt-4 grid grid-cols-3 gap-x-8 gap-y-2">
+              {companyLinks.map((link, i) => (
+                <Link
+                  key={link.href}
+                  href={`/${link.href}`}
+                  className={`font-body text-sm transition-colors hover:text-primary ${
+                    i === 0 ? "text-primary font-semibold" : "text-ink"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Contact Info */}
+          <div>
+            <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
+              Contact
+            </p>
+            <p className="font-body mt-4 text-sm text-ink">
+              Admissions Office
+            </p>
+            <p className="font-body text-sm text-ink">
+              Campus Address, City, Country
+            </p>
+            <a
+              href="mailto:info@jafanuniversity.edu"
+              className="font-body mt-2 inline-block text-sm text-ink underline underline-offset-4 hover:text-primary"
+            >
+              info@jafanuniversity.edu
+            </a>
           </div>
         </div>
 
-        {/* Company Links */}
-        <div>
-          <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-            University
-          </p>
-          <div className="mt-4 grid grid-cols-3 gap-x-8 gap-y-2">
-            {companyLinks.map((link, i) => (
-              <Link
-                key={link.href}
-                href={`/${link.href}`}
-                className={`font-body text-sm transition-colors hover:text-primary ${
-                  i === 0 ? "text-primary font-semibold" : "text-ink"
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        {/* Contact Info */}
-        <div>
-          <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-            Contact
-          </p>
-          <p className="font-body mt-4 text-sm text-ink">
-            Admissions Office
-          </p>
-          <p className="font-body text-sm text-ink">
-            Campus Address, City, Country
-          </p>
-          <a
-            href="mailto:info@jafanuniversity.edu"
-            className="font-body mt-2 inline-block text-sm text-ink underline underline-offset-4 hover:text-primary"
-          >
-            info@jafanuniversity.edu
-          </a>
-        </div>
-      </div>
-
-      {/* Industries / Services Marquee */}
-      <div className="mx-auto max-w-[92vw] px-8">
+        {/* Industries / Services Marquee */}
         <div className="flex gap-4">
           <span className="rounded-full border border-ink/20 px-4 py-1.5 font-body text-xs font-medium uppercase tracking-wider text-ink">
             Programs
@@ -126,8 +125,9 @@ export default function Footer() {
             Research
           </span>
         </div>
-      </div>
+      </Container>
 
+      {/* Marquee — wider container, overflow hidden */}
       <div className="mx-auto max-w-[88vw] overflow-hidden py-8">
         <div className="flex animate-marquee whitespace-nowrap">
           {[...marqueeItems, ...marqueeItems].map((item, i) => (
@@ -139,99 +139,97 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-[92vw] px-8">
+      <Container>
         <div className="h-px bg-ink/20" />
-      </div>
 
-      {/* Bottom Info */}
-      <div className="mx-auto grid max-w-[92vw] grid-cols-1 gap-12 px-8 py-16 md:grid-cols-3">
-        {/* Head Office */}
-        <div>
-          <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-            Head Office
-          </p>
-          <p className="font-body mt-4 text-sm font-semibold text-ink">
-            Campus Address,
-            <br />
-            City, Country.
-          </p>
-          <a
-            href="#"
-            className="font-body mt-2 inline-block text-sm text-ink underline underline-offset-4 hover:text-primary"
-          >
-            Direction on Google
-          </a>
-        </div>
-
-        {/* Email & Hotline */}
-        <div>
+        {/* Bottom Info */}
+        <div className="grid grid-cols-1 gap-12 py-16 md:grid-cols-3">
+          {/* Head Office */}
           <div>
             <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-              Email
+              Head Office
             </p>
             <p className="font-body mt-4 text-sm font-semibold text-ink">
-              info@jafanuniversity.edu
+              Campus Address,
+              <br />
+              City, Country.
             </p>
+            <a
+              href="#"
+              className="font-body mt-2 inline-block text-sm text-ink underline underline-offset-4 hover:text-primary"
+            >
+              Direction on Google
+            </a>
           </div>
-          <div className="mt-8">
-            <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-              Hotline
-            </p>
-            <p className="font-body mt-4 text-sm font-semibold text-ink">
-              +1 (000) 000 0000
-            </p>
-          </div>
-        </div>
 
-        {/* Office Hours */}
-        <div>
+          {/* Email & Hotline */}
           <div>
-            <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-              Operating Across
-            </p>
-            <p className="font-body mt-4 text-sm font-semibold text-ink">
-              North America / Europe / Africa
-            </p>
+            <div>
+              <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
+                Email
+              </p>
+              <p className="font-body mt-4 text-sm font-semibold text-ink">
+                info@jafanuniversity.edu
+              </p>
+            </div>
+            <div className="mt-8">
+              <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
+                Hotline
+              </p>
+              <p className="font-body mt-4 text-sm font-semibold text-ink">
+                +1 (000) 000 0000
+              </p>
+            </div>
           </div>
-          <div className="mt-8">
-            <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-              Office Hours
-            </p>
-            <p className="font-body mt-4 text-sm font-semibold text-ink">
-              Monday - Friday / 8:00AM - 5:00PM
-            </p>
+
+          {/* Office Hours */}
+          <div>
+            <div>
+              <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
+                Operating Across
+              </p>
+              <p className="font-body mt-4 text-sm font-semibold text-ink">
+                North America / Europe / Africa
+              </p>
+            </div>
+            <div className="mt-8">
+              <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
+                Office Hours
+              </p>
+              <p className="font-body mt-4 text-sm font-semibold text-ink">
+                Monday - Friday / 8:00AM - 5:00PM
+              </p>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="mx-auto max-w-[92vw] px-8">
         <div className="h-px bg-ink/20" />
-      </div>
 
-      {/* Copyright */}
-      <div className="mx-auto max-w-[92vw] px-8 py-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="font-body text-xs uppercase tracking-wider text-ink/50">
-            © {new Date().getFullYear()} Jafan University
-          </p>
-          <div className="flex flex-wrap gap-4">
-            {policies.map((p) => (
-              <Link
-                key={p.href}
-                href={p.href}
-                className="font-body text-xs uppercase tracking-wider text-ink/50 transition-colors hover:text-ink"
-              >
-                {p.label}
-              </Link>
-            ))}
+        {/* Copyright */}
+        <div className="py-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="font-body text-xs uppercase tracking-wider text-ink/50">
+              © {new Date().getFullYear()} Jafan University
+            </p>
+            <div className="flex flex-wrap gap-4">
+              {policies.map((p) => (
+                <Link
+                  key={p.href}
+                  href={p.href}
+                  className="font-body text-xs uppercase tracking-wider text-ink/50 transition-colors hover:text-ink"
+                >
+                  {p.label}
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Dotted Particle Text */}
-      <div className="mx-auto max-w-[92vw] px-8 pb-8">
-        <ParticleText text="JAFAN UNIVERSITY" />
-      </div>
+        {/* Dotted Particle Text */}
+        <div className="pb-8">
+          <ParticleText text="JAFAN UNIVERSITY" />
+        </div>
+      </Container>
     </footer>
   );
 }

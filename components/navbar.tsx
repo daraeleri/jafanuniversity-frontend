@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Container from "@/components/container";
 import { useTranslations } from "next-intl";
 import { useLocale } from "next-intl";
 import { useRouter, usePathname } from "next/navigation";
@@ -34,7 +35,6 @@ export default function Navbar() {
     router.push(segments.join("/"));
   };
 
-  const otherLocale = locale === "fr" ? "en" : "fr";
 
   const links = [
     { label: t("about"), href: `/${locale}/about` },
@@ -49,11 +49,11 @@ export default function Navbar() {
       <header
         className={`fixed top-0 left-0 z-50 w-full transition-all duration-300 ${
           scrolled
-            ? "bg-white/90 backdrop-blur-md shadow-sm"
+            ? "bg-white backdrop-blur-md"
             : "bg-transparent"
         }`}
       >
-        <nav className="mx-auto flex max-w-[92vw] items-center justify-between px-8 py-5">
+        <Container as="nav" className="flex items-center justify-between py-5">
           {/* Logo */}
           <Link
             href={`/${locale}`}
@@ -117,7 +117,7 @@ export default function Navbar() {
               />
             </button>
           </div>
-        </nav>
+        </Container>
       </header>
 
       {/* Mobile Menu Overlay */}
