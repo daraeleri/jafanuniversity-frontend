@@ -274,7 +274,8 @@ export default function Navbar() {
                     <HoverTextSwap
                       top={link.label}
                       bottom={link.label}
-                      duration={200}
+                      // duration={200}
+                      variant="word"
                     />
                     <motion.span
                       animate={{ rotate: dropdownOpen ? 180 : 0 }}
@@ -314,7 +315,8 @@ export default function Navbar() {
                   <HoverTextSwap
                     top={link.label}
                     bottom={link.label}
-                    duration={200}
+                    // duration={200}
+                    variant="word"
                   />
                 </Link>
               )
@@ -393,7 +395,7 @@ export default function Navbar() {
             cta: tDrop("featuredCta"),
             href: `/${locale}/apply`,
           }}
-        />
+        /> 
 
       </header>
 

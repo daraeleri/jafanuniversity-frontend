@@ -135,7 +135,7 @@ export function MegaPanel({
               reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.995 }
             }
             transition={{ duration: 0.35, ease: EASE }}
-            className={`overflow-hidden border-t border-ink/5 bg-white shadow-[0_24px_48px_-16px_rgba(24,24,24,0.18)] ${className}`}
+            className={`overflow-hidden  border-ink/5 bg-white shadow-[0_24px_48px_-16px_rgba(24,24,24,0.18)] ${className}`}
           >
             <div className={contentClassName}>
               <div className={resolvedGrid}>

@@ -48,9 +48,18 @@ export default async function HomePage({
             HoverTextSwap demo
           </span>
 
-          {/* big heading: default 300ms / 50ms stagger */}
+          <p className="text-sm text-ink/60">
+            Variation 1 —  (default): letters rise one by one
+          </p>
           <h2 className="text-6xl">
             <HoverTextSwap top="ABOUT" bottom="JAFAN" />
+          </h2>
+
+          <p className="text-sm text-ink/60">
+            Variation 2 —  the whole word moves as one piece
+          </p>
+          <h2 className="text-6xl">
+            <HoverTextSwap top="ABOUT" bottom="JAFAN" variant="word" />
           </h2>
 
         </section>
