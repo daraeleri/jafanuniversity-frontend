@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useLocale } from "next-intl";
 import { useRouter, usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 import type { Locale } from "@/i18n/config";
 import { locales } from "@/i18n/config";
@@ -19,12 +19,36 @@ export default function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  // True while a black section sits under the navbar → navbar goes black.
+  const [onBlack, setOnBlack] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 20);
+
+      // Probe line = the navbar's bottom edge. The navbar is "over black"
+      // when any section marked data-navbar="black" covers that line.
+      const probe = headerRef.current?.offsetHeight ?? 72;
+      const overBlack = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-navbar="black"]')
+      ).some((section) => {
+        const rect = section.getBoundingClientRect();
+        return rect.top <= probe && rect.bottom >= probe;
+      });
+      setOnBlack(overBlack);
+    };
+
+    // Initial check on mount / route change, deferred a frame so no state
+    // is set synchronously inside the effect body.
+    const raf = requestAnimationFrame(handleScroll);
+
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [pathname]);
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -50,17 +74,22 @@ export default function Navbar() {
   return (
     <>
       <header
+        ref={headerRef}
         className={`fixed top-0 left-0 z-50 w-full transition-all duration-300 ${
-          scrolled
-            ? "bg-white backdrop-blur-md"
-            : "bg-transparent"
+          onBlack
+            ? "bg-ink"
+            : scrolled
+              ? "bg-white backdrop-blur-md"
+              : "bg-transparent"
         }`}
       >
         <Container as="nav" className="flex items-center justify-between py-5">
           {/* Logo */}
           <Link
             href={`/${locale}`}
-            className="font-heading text-xl font-bold tracking-tight text-ink"
+            className={`font-heading text-xl font-bold tracking-tight transition-colors ${
+              onBlack ? "text-white" : "text-ink"
+            }`}
           >
             {t("appName")}
           </Link>
@@ -71,7 +100,11 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="font-body text-sm text-ink/70 transition-colors hover:text-primary"
+                className={`font-body text-sm transition-colors ${
+                  onBlack
+                    ? "text-white/70 hover:text-white"
+                    : "text-ink/70 hover:text-primary"
+                }`}
               >
                 <HoverTextSwap top={link.label} bottom={link.label} duration={200} />
               </Link>
@@ -87,9 +120,13 @@ export default function Navbar() {
                   key={loc}
                   onClick={() => switchLocale(loc)}
                   className={`font-body px-2 py-1 text-xs font-medium uppercase tracking-wider transition-colors ${
-                    locale === loc
-                      ? "text-primary"
-                      : "text-ink/40 hover:text-ink"
+                    onBlack
+                      ? locale === loc
+                        ? "text-white"
+                        : "text-white/40 hover:text-white"
+                      : locale === loc
+                        ? "text-primary"
+                        : "text-ink/40 hover:text-ink"
                   }`}
                 >
                   {loc}
@@ -104,19 +141,19 @@ export default function Navbar() {
               aria-label="Toggle menu"
             >
               <span
-                className={`block h-0.5 w-6 bg-ink transition-all duration-300 ${
-                  mobileOpen ? "translate-y-2 rotate-45" : ""
-                }`}
+                className={`block h-0.5 w-6 transition-all duration-300 ${
+                  onBlack ? "bg-white" : "bg-ink"
+                } ${mobileOpen ? "translate-y-2 rotate-45" : ""}`}
               />
               <span
-                className={`block h-0.5 w-6 bg-ink transition-all duration-300 ${
-                  mobileOpen ? "opacity-0" : ""
-                }`}
+                className={`block h-0.5 w-6 transition-all duration-300 ${
+                  onBlack ? "bg-white" : "bg-ink"
+                } ${mobileOpen ? "opacity-0" : ""}`}
               />
               <span
-                className={`block h-0.5 w-6 bg-ink transition-all duration-300 ${
-                  mobileOpen ? "-translate-y-2 -rotate-45" : ""
-                }`}
+                className={`block h-0.5 w-6 transition-all duration-300 ${
+                  onBlack ? "bg-white" : "bg-ink"
+                } ${mobileOpen ? "-translate-y-2 -rotate-45" : ""}`}
               />
             </button>
           </div>

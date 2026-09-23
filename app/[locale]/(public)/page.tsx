@@ -55,6 +55,31 @@ export default async function HomePage({
 
         </section>
       </Container>
+
+      {/*
+        Black section demo — opts in with data-navbar="black", so the
+        navbar turns black (bg-ink, white text) exactly while this section
+        sits under it, and keeps its current color anywhere else.
+      */}
+      <section
+        data-navbar="black"
+        className="mt-16 flex min-h-[85vh] flex-col justify-center gap-6 bg-ink px-6 py-32 text-white md:px-12"
+      >
+        <span className="text-sm font-medium tracking-widest text-white/50 uppercase">
+          Navbar demo — scroll up and down
+        </span>
+
+        <h2 className="text-6xl">
+          <HoverTextSwap top="BLACK SECTION" bottom="NAVBAR IS BLACK" />
+        </h2>
+
+        <p className="max-w-xl text-white/60">
+          This section opted in with <code>{'data-navbar="black"'}</code>. While it
+          sits under the navbar, the navbar turns black with white text. Scroll
+          it past the top of the screen and the navbar returns to its normal
+          transparent / white style.
+        </p>
+      </section>
     </div>
   );
 }
