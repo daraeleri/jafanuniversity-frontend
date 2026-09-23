@@ -9,7 +9,26 @@
     "about": "About",
     "contact": "Contact",
     "readMore": "Read more",
-    "viewAll": "View all"
+    "viewAll": "View all",
+    "navbarDropdown": {
+      "faculties": "Faculties",
+      "graduateSchools": "Graduate Schools",
+      "theology": "Theology",
+      "divinity": "Divinity",
+      "biblicalStudies": "Biblical Studies",
+      "ministry": "Ministry",
+      "pastoralCare": "Pastoral Care",
+      "churchHistory": "Church History",
+      "ethics": "Ethics",
+      "philosophy": "Philosophy",
+      "scripture": "Sacred Scripture",
+      "liturgical": "Liturgical Studies",
+      "allPrograms": "All Programs",
+      "featuredKicker": "Admissions Open",
+      "featuredTitle": "Apply for Fall 2027",
+      "featuredDescription": "Start your application in minutes — deadlines, requirements, and scholarships in one place.",
+      "featuredCta": "Start application"
+    }
   },
   "home": {
     "title": "Welcome to Jafan University",
