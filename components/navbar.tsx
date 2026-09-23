@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import Container from "@/components/container";
 import { useTranslations } from "next-intl";
 import { useLocale } from "next-intl";
 import { useRouter, usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
+
 import type { Locale } from "@/i18n/config";
 import { locales } from "@/i18n/config";
+
+import Container from "@/components/container";
+import { HoverTextSwap } from "@/components/ui/HoverTextSwap";
 
 export default function Navbar() {
   const t = useTranslations("common");
@@ -70,7 +73,7 @@ export default function Navbar() {
                 href={link.href}
                 className="font-body text-sm text-ink/70 transition-colors hover:text-primary"
               >
-                {link.label}
+                <HoverTextSwap top={link.label} bottom={link.label} duration={200} />
               </Link>
             ))}
           </div>
