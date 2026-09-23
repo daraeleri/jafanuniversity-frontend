@@ -35,13 +35,13 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "framer-motion";
-
+ 
 export type ButtonVariant = "solid" | "outline";
 export type ButtonRadius = "full" | "lg";
 export type ButtonSize = "sm" | "md" | "lg";
 export type ButtonTone = "ink" | "primary";
 export type IconPosition = "left" | "right";
-
+ 
 interface SizeConfig {
   height: number;
   fontSize: string;
@@ -51,26 +51,35 @@ interface SizeConfig {
   cornerRadius: number;
   dotSize: number;
 }
-
+ 
 const SIZES: Record<ButtonSize, SizeConfig> = {
   sm: { height: 40, fontSize: "0.875rem", iconBox: 30, paddingX: 20, gap: 8, cornerRadius: 12, dotSize: 8 },
   md: { height: 48, fontSize: "0.9375rem", iconBox: 36, paddingX: 24, gap: 10, cornerRadius: 14, dotSize: 10 },
   lg: { height: 56, fontSize: "1rem", iconBox: 40, paddingX: 28, gap: 12, cornerRadius: 16, dotSize: 12 },
 };
-
+ 
 // How far the shape scales up to guarantee full coverage of the button,
 // however long the label is. Generous on purpose — it's clipped by
 // overflow-hidden either way, so "too big" costs nothing visually.
 const EXPAND_SCALE_ICON = 20;
 const EXPAND_SCALE_DOT = 60;
-
+ 
 const TONE_VAR: Record<ButtonTone, string> = {
   ink: "var(--color-ink)",
   primary: "var(--color-primary)",
 };
-
-const EASE = [0.16, 1, 0.3, 1] as const; // expo-out, premium/decisive feel
-
+ 
+// Retreating to the icon/dot: quick, decisive.
+const CONTRACT_DURATION = 0.4;
+const EASE_CONTRACT = [0.65, 0, 0.35, 1] as const;
+ 
+// Flooding the whole button: needs more time to read at the same speed.
+const EXPAND_DURATION = 0.75;
+const EASE_EXPAND = [0.22, 1, 0.36, 1] as const;
+ 
+const LABEL_DURATION = 0.35;
+const EASE_LABEL = [0.16, 1, 0.3, 1] as const;
+ 
 type CommonProps = {
   variant?: ButtonVariant;
   radius?: ButtonRadius;
@@ -82,11 +91,11 @@ type CommonProps = {
   className?: string;
   children?: ReactNode;
 };
-
+ 
 export type ButtonProps = CommonProps &
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof CommonProps> &
   Partial<Pick<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "target" | "rel">>;
-
+ 
 export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonProps>(
   function Button(
     {
@@ -109,18 +118,21 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
     const hasIcon = Boolean(icon);
     const toneColor = TONE_VAR[tone];
     const cornerRadius = radius === "full" ? 999 : cfg.cornerRadius;
-
+ 
     // solid starts "flooded"; outline starts "retreated" — hover flips both.
     const expanded = variant === "solid" ? !hovered : hovered;
-
+ 
     const inset = (cfg.height - cfg.iconBox) / 2;
     const shapeSize = hasIcon ? cfg.iconBox : cfg.dotSize;
     const expandScale = hasIcon ? EXPAND_SCALE_ICON : EXPAND_SCALE_DOT;
-
+ 
+    const shapeDuration = expanded ? EXPAND_DURATION : CONTRACT_DURATION;
+    const shapeEase = expanded ? EASE_EXPAND : EASE_CONTRACT;
+ 
     const sidePad = hasIcon ? inset + cfg.iconBox + cfg.gap : cfg.paddingX;
     const paddingLeft = hasIcon && iconPosition === "left" ? sidePad : cfg.paddingX;
     const paddingRight = hasIcon && iconPosition === "right" ? sidePad : cfg.paddingX;
-
+ 
     const shapeStyle: Record<string, string | number> = hasIcon
       ? {
           position: "absolute",
@@ -142,7 +154,7 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
           x: "-50%",
           y: "-50%",
         };
-
+ 
     const iconSlotStyle: Record<string, string | number> = {
       position: "absolute",
       top: inset,
@@ -150,9 +162,9 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
       width: cfg.iconBox,
       height: cfg.iconBox,
     };
-
+ 
     const Comp = (href ? motion.a : motion.button) as any;
-
+ 
     return (
       <Comp
         ref={ref}
@@ -182,18 +194,18 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
           className="pointer-events-none"
           style={shapeStyle}
           animate={{ scale: expanded ? expandScale : 1 }}
-          transition={{ duration: 0.6, ease: EASE }}
+          transition={{ duration: shapeDuration, ease: shapeEase }}
         />
-
+ 
         {/* label */}
         <motion.span
           className="relative z-10 whitespace-nowrap"
           animate={{ color: expanded ? "var(--color-white)" : toneColor }}
-          transition={{ duration: 0.35, ease: EASE }}
+          transition={{ duration: LABEL_DURATION, ease: EASE_LABEL }}
         >
           {children}
         </motion.span>
-
+ 
         {/* icon — always sits on the shape, so it's always white */}
         {hasIcon && (
           <span
@@ -207,5 +219,6 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
     );
   }
 );
-
+ 
 Button.displayName = "Button";
+ 
