@@ -9,7 +9,26 @@
     "about": "À propos",
     "contact": "Contact",
     "readMore": "En savoir plus",
-    "viewAll": "Voir tout"
+    "viewAll": "Voir tout",
+    "navbarDropdown": {
+      "faculties": "Facultés",
+      "graduateSchools": "Écoles doctorales",
+      "theology": "Théologie",
+      "divinity": "Divinité",
+      "biblicalStudies": "Études bibliques",
+      "ministry": "Ministère",
+      "pastoralCare": "Accompagnement pastoral",
+      "churchHistory": "Histoire de l'Église",
+      "ethics": "Éthique",
+      "philosophy": "Philosophie",
+      "scripture": "Écriture sainte",
+      "liturgical": "Études liturgiques",
+      "allPrograms": "Tous les programmes",
+      "featuredCta": "Commencer la candidature",
+      "featuredKicker": "Admissions ouvertes",
+      "featuredTitle": "Candidature Automne 2027",
+      "featuredDescription": "Candidaturez en quelques minutes — délais, conditions et bourses au même endroit."
+    }
   },
   "home": {
     "title": "Bienvenue à Jafan Université",
