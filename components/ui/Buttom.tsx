@@ -125,6 +125,7 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
     const inset = (cfg.height - cfg.iconBox) / 2;
     const shapeSize = hasIcon ? cfg.iconBox : cfg.dotSize;
     const expandScale = hasIcon ? EXPAND_SCALE_ICON : EXPAND_SCALE_DOT;
+    const restScale = hasIcon ? 1 : 0;
  
     const shapeDuration = expanded ? EXPAND_DURATION : CONTRACT_DURATION;
     const shapeEase = expanded ? EASE_EXPAND : EASE_CONTRACT;
@@ -193,7 +194,7 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
           aria-hidden
           className="pointer-events-none"
           style={shapeStyle}
-          animate={{ scale: expanded ? expandScale : 1 }}
+          animate={{ scale: expanded ? expandScale : restScale }}
           transition={{ duration: shapeDuration, ease: shapeEase }}
         />
  
