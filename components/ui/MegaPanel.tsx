@@ -17,7 +17,7 @@
  *    positioned ancestor becomes the anchor.
  *  - Content: pass `columns` (title + labelled links), an optional
  *    `featured` banner (Riot-style: dark gradient, oversized title, image
- *    melting in through a torn edge), and/or `children` for custom cells.
+ *    fading in through a smooth ink dissolve), and/or `children` for custom cells.
  *    Labels are pre-resolved strings, so i18n stays in the caller.
  *
  * Interaction contract (same as the navbar originally had):
@@ -48,8 +48,8 @@ export type MegaPanelFeatured = {
   href: string;
   /**
    * Optional artwork URL (remote host must be in next.config images
-   * remotePatterns). Rendered full-bleed on the right, melting into the
-   * dark gradient through a torn-paper edge (`.torn-edge-l`).
+   * remotePatterns). Rendered full-bleed on the right, fading into the
+   * dark gradient through a smooth ink dissolve (`.ink-fade-l`).
    */
   image?: string;
 };
@@ -218,9 +218,10 @@ export function MegaPanel({
                             priority
                             className="object-cover object-center"
                           />
-                          {/* Torn left edge — organic ripped-paper bite */}
+                          {/* Ink fade — smooth left-to-right dissolve, fully
+                              opaque over the text side, clear over the image */}
                           <div
-                            className="torn-edge-l absolute inset-y-0 left-0 w-[58%]"
+                            className="ink-fade-l absolute inset-y-0 left-0 w-[72%]"
                             aria-hidden="true"
                           />
                           {/* Gradient re-balance — keeps the text side dark

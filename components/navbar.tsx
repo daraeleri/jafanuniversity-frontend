@@ -508,7 +508,7 @@ export default function Navbar() {
                             className="object-cover object-center"
                           />
                           <div
-                            className="torn-edge-l absolute inset-y-0 left-0 w-[45%]"
+                            className="ink-fade-l absolute inset-y-0 left-0 w-[72%]"
                             aria-hidden="true"
                           />
                           <div

@@ -121,17 +121,18 @@ html.lenis body {
 }
 
 /* ------------------------------------------------------------------ */
-/* Torn-paper edges — Riot-menu-style ripped transition between an     */
-/* image and the solid color behind it. The .torn-edge-* element is    */
-/* painted with the *background* color and its mask carves the rip.    */
+/* Ink fades — smooth dissolve between an image and the solid ink      */
+/* color behind it. The overlay is painted with a left-to-right        */
+/* gradient: fully opaque ink on the text side, fully clear over the   */
+/* artwork. The rgba stops must track --color-ink (#181818).           */
 /* ------------------------------------------------------------------ */
 
-.torn-edge-l {
-  background: var(--color-ink);
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 400' preserveAspectRatio='none'%3E%3Cpath d='M0 0h86c4 10-13 20-8 30s17 9 15 19-19 11-16 21 16 12 13 22-18 10-15 20 14 12 11 22-16 12-12 22 15 11 11 21-17 12-13 22 16 11 12 21-15 13-11 23 14 11 10 21-13 12-9 22 11 10 7 20-9 9-5 17h-86z' fill='%23000'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 400' preserveAspectRatio='none'%3E%3Cpath d='M0 0h86c4 10-13 20-8 30s17 9 15 19-19 11-16 21 16 12 13 22-18 10-15 20 14 12 11 22-16 12-12 22 15 11 11 21-17 12-13 22 16 11 12 21-15 13-11 23 14 11 10 21-13 12-9 22 11 10 7 20-9 9-5 17h-86z' fill='%23000'/%3E%3C/svg%3E");
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
+.ink-fade-l {
+  background: linear-gradient(
+    to right,
+    var(--color-ink) 0%,
+    rgb(24 24 24 / 0.92) 30%,
+    rgb(24 24 24 / 0.55) 52%,
+    rgb(24 24 24 / 0) 76%
+  );
 }
