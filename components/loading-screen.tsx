@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from "react";
 
 const INK = "#181818";
 const DOT = "#a3a3a3"; // particle colour (gray on the ink background)
-const TEXT = "JAFAN UNIVERSITY";
+const TEXT = "JAFANAWE UNIVERSITY";
 
 // Natural size of public/world.svg (no viewBox, width/height only)
 const SVG_W = 1009.6727;
@@ -328,7 +328,7 @@ export default function LoadingScreen() {
       if (!offCtx) return;
 
       const isMobile = width < 640;
-      const lines = isMobile ? [TEXT.slice(0, 5), TEXT.slice(6)] : [TEXT];
+      const lines = isMobile ? [TEXT.slice(0, 8), TEXT.slice(9)] : [TEXT];
       const longest = Math.max(...lines.map((l) => l.length), 1);
       const targetWidth = width * 0.86;
       let fontSize = isMobile

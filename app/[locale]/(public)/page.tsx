@@ -18,7 +18,7 @@ export default async function HomePage({
   const t = await getTranslations("home");
 
   return (
-    <div>
+    <div className="overflow-x-hidden">
       <Container>
         
         <h1>{t("title")}</h1>
