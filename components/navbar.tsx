@@ -531,10 +531,10 @@ export default function Navbar() {
                 aria-expanded={langOpen}
                 aria-haspopup="true"
                 aria-label={t("language")}
-                className={`flex items-center gap-1.5 rounded-full transition-colors ${
+                className={`flex items-center gap-1.5 border p-2 rounded-md transition-colors ${
                   ink
-                    ? "text-ink/70 hover:text-primary"
-                    : "text-white/70 hover:text-white"
+                    ? "text-ink/70 hover:text-primary border-ink/20"
+                    : "text-white/70 hover:text-white border-white/20"
                 }`}
               >
                 <Languages size={18} strokeWidth={1.75} aria-hidden="true" />
