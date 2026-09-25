@@ -6,6 +6,14 @@
     "apply": "Candidater",
     "verify": "Vérifier un diplôme",
     "language": "Langue",
+    "userMenu": {
+      "account": "Compte",
+      "dashboard": "Tableau de bord",
+      "courses": "Mes cours",
+      "grades": "Notes",
+      "payments": "Paiements",
+      "signOut": "Se déconnecter"
+    },
     "about": "À propos",
     "contact": "Contact",
     "readMore": "En savoir plus",

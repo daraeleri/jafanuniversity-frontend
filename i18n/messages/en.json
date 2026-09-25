@@ -6,6 +6,14 @@
     "apply": "Apply",
     "verify": "Verify Diploma",
     "language": "Language",
+    "userMenu": {
+      "account": "Account",
+      "dashboard": "Dashboard",
+      "courses": "My Courses",
+      "grades": "Grades",
+      "payments": "Payments",
+      "signOut": "Sign out"
+    },
     "about": "About",
     "contact": "Contact",
     "readMore": "Read more",
