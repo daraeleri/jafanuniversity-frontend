@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useLocale } from "next-intl";
 import { useRouter, usePathname } from "next/navigation";
@@ -52,6 +53,10 @@ const PROGRAMS_DROPDOWN: DropdownColumn[] = [
 const DROPDOWNS: Record<string, DropdownColumn[]> = {
   programs: PROGRAMS_DROPDOWN,
 };
+
+// Featured banner artwork (Unsplash) — shared by desktop + mobile CTA.
+const FEATURED_IMAGE =
+  "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=1200&auto=format&fit=crop";
 
 /* ------------------------------------------------------------------ */
 
@@ -394,6 +399,7 @@ export default function Navbar() {
             description: tDrop("featuredDescription"),
             cta: tDrop("featuredCta"),
             href: `/${locale}/apply`,
+            image: FEATURED_IMAGE,
           }}
         /> 
 
@@ -488,22 +494,39 @@ export default function Navbar() {
                           </div>
                         ))}
 
-                        {/* Featured CTA — same theme-blue card as desktop */}
+                        {/* Featured CTA — same banner style as desktop */}
                         <Link
                           href={`/${locale}/apply`}
                           onClick={closeMobile}
-                          className="block rounded-2xl bg-primary p-6 text-white"
+                          className="group relative block overflow-hidden rounded-2xl bg-ink p-6 text-white"
                         >
-                          <p className="font-body text-xs font-medium uppercase tracking-widest text-white/60">
-                            {tDrop("featuredKicker")}
-                          </p>
-                          <p className="font-heading mt-2 text-xl font-bold">
-                            {tDrop("featuredTitle")}
-                          </p>
-                          <span className="font-body mt-4 inline-flex items-center gap-2 text-sm font-medium">
-                            {tDrop("featuredCta")}
-                            <ArrowUpRight size={16} />
-                          </span>
+                          <Image
+                            src={FEATURED_IMAGE}
+                            alt=""
+                            fill
+                            sizes="100vw"
+                            className="object-cover object-center"
+                          />
+                          <div
+                            className="torn-edge-l absolute inset-y-0 left-0 w-[45%]"
+                            aria-hidden="true"
+                          />
+                          <div
+                            className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/35 to-transparent"
+                            aria-hidden="true"
+                          />
+                          <div className="relative flex min-h-[240px] flex-col justify-end">
+                            <p className="font-body max-w-[60%] text-xs font-medium uppercase tracking-widest text-white/60">
+                              {tDrop("featuredKicker")}
+                            </p>
+                            <p className="font-heading mt-2 max-w-[60%] text-xl font-extrabold uppercase leading-tight">
+                              {tDrop("featuredTitle")}
+                            </p>
+                            <span className="font-body mt-4 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
+                              {tDrop("featuredCta")}
+                              <ArrowUpRight size={16} />
+                            </span>
+                          </div>
                         </Link>
                       </div>
                     </motion.div>
