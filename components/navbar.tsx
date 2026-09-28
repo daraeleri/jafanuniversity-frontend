@@ -340,13 +340,23 @@ export default function Navbar() {
   ];
 
   // While the dropdown is open the navbar must always be white — even over a
-  // black section (spec). Otherwise: black section → bg-ink; scrolled → white
-  // blur; top of page → transparent.
-  // Dropdown open, language card open or mobile canvas open → navbar is
-  // always white (spec).
+  // black section (spec). Dropdown open, language card open or mobile canvas
+  // open → navbar is always white (spec).
   const forcedWhite = dropdownOpen || mobileOpen || langOpen || userOpen;
-  const solidWhite = forcedWhite || (scrolled && !onBlack);
-  const black = !forcedWhite && onBlack;
+
+  // Transparent only while pinned over the hero at the very top of the
+  // page (scrollY ≤ 20). Any scroll turns the bar white with blur, except
+  // when a black section has scrolled up under it — then the bar follows
+  // the section and turns ink. Pages without a hero (no data-navbar="black"
+  // section) get white immediately, so the bar never sits transparent
+  // over white content.
+  const heroTop = !forcedWhite && onBlack && !scrolled;
+  const black = !forcedWhite && onBlack && scrolled;
+  const solidWhite = !forcedWhite && !black && !heroTop;
+
+  // Text color scheme: white text while the bar is transparent over the
+  // dark hero or filled ink; ink-on-white otherwise.
+  const ink = forcedWhite || !(black || heroTop);
 
   const headerClasses = [
     "fixed top-0 left-0 z-50 w-full transition-colors duration-300",
@@ -358,9 +368,6 @@ export default function Navbar() {
           ? "bg-white backdrop-blur-md"
           : "bg-transparent",
   ].join(" ");
-
-  // Text color scheme: dropdown open → always ink-on-white.
-  const ink = forcedWhite || !black;
 
   return (
     <>
@@ -960,8 +967,13 @@ export default function Navbar() {
         </nav>
       </div>
 
-      {/* Spacer so content isn't hidden behind fixed header */}
-      <div className="h-[72px]" />
+      {/*
+        No spacer: every (public) page starts with a dark hero section that
+        the navbar overlays — transparent over the hero at the top of the
+        page, filled once scrolled. Heroes keep py-24 so content clears the
+        72px bar. A page that does NOT start with a hero must add its own
+        top spacing.
+      */}
     </>
   );
 }

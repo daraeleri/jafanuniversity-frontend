@@ -21,7 +21,7 @@ export default async function HomePage({
       {/* =========== HERO SECTION ========== */}
       <section
         data-navbar="black"
-        className="relative flex min-h-[92vh] overflow-hidden bg-ink lg:min-h-[calc(100vh_-_72px)]"
+        className="relative flex min-h-[100vh] overflow-hidden bg-ink"
       >
         {/* -------------------------------------------------------------- */}
         {/* Backdrop — starfield + auto-rotating particle earth.            */}
@@ -47,7 +47,7 @@ export default async function HomePage({
         {/* -------------------------------------------------------------- */}
         <Container className="relative z-10 flex w-full flex-col justify-center py-24 lg:py-0">
           <div className="text-white lg:ml-auto lg:w-[52%] lg:max-w-[640px] xl:w-[48%]">
-            <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight text-white [text-shadow:0_2px_28px_rgba(24,24,24,0.9)] lg:[text-shadow:0_2px_28px_rgba(24,24,24,0.65)] sm:text-5xl md:text-6xl lg:text-7xl">
+            <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight [text-shadow:0_2px_28px_rgba(24,24,24,0.9)] lg:[text-shadow:0_2px_28px_rgba(24,24,24,0.65)] sm:text-5xl md:text-6xl lg:text-7xl">
               {t("hero.title")}
             </h1>
 
