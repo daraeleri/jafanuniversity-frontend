@@ -30,11 +30,16 @@ export default async function HomePage({
         {/* -------------------------------------------------------------- */}
         <ParticleGlobe className="absolute inset-0 z-0" />
 
-        {/* Mobile only — the globe sits BEHIND the copy, so dim it to keep
-            the text readable over the dot field. */}
+        {/* Mobile only — the globe sits BEHIND the copy, so an ink scrim
+            + soft gradient sit over it to keep the text readable and the
+            colours from blending into the particle field. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[1] bg-ink/50 lg:hidden"
+          className="pointer-events-none absolute inset-0 z-[1] bg-ink/55 lg:hidden"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-ink via-ink/70 to-ink/20 lg:hidden"
         />
 
         {/* -------------------------------------------------------------- */}
@@ -42,11 +47,11 @@ export default async function HomePage({
         {/* -------------------------------------------------------------- */}
         <Container className="relative z-10 flex w-full flex-col justify-center py-24 lg:py-0">
           <div className="text-white lg:ml-auto lg:w-[52%] lg:max-w-[640px] xl:w-[48%]">
-            <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight text-white [text-shadow:0_2px_28px_rgba(24,24,24,0.65)] sm:text-5xl md:text-6xl lg:text-7xl">
+            <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight text-white [text-shadow:0_2px_28px_rgba(24,24,24,0.9)] lg:[text-shadow:0_2px_28px_rgba(24,24,24,0.65)] sm:text-5xl md:text-6xl lg:text-7xl">
               {t("hero.title")}
             </h1>
 
-            <p className="font-body mt-5 max-w-md text-sm leading-relaxed text-white/70 [text-shadow:0_1px_14px_rgba(24,24,24,0.9)] md:text-base lg:text-white/60">
+            <p className="font-body mt-5 max-w-md text-sm leading-relaxed text-white/85 [text-shadow:0_1px_14px_rgba(24,24,24,0.95)] md:text-base lg:text-white/60">
               {t("hero.subtitle")}
             </p>
 

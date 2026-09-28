@@ -28,7 +28,13 @@ import { useEffect, useRef } from "react";
  *
  * Geometry follows the canvas box: on desktop the globe sits on the
  * LEFT (text is on the right); on mobile it moves to the centre so it
- * sits BEHIND the copy.
+ * sits BEHIND the copy. The radius always fits inside the canvas box,
+ * so the whole sphere stays visible at any aspect ratio.
+ *
+ * Performance: the dot grid is coarser (DOT_GAP) and additionally
+ * thinned (DOT_KEEP), the device-pixel-ratio backing store is capped,
+ * and dot radii never scale up — the fill is the main cost on phones.
+ * On mobile the spin is frozen so Africa stays centred behind the copy.
  */
 
 // Natural size of public/world.svg (no viewBox, width/height only)
@@ -37,13 +43,21 @@ const SVG_H = 665.96301;
 const SAMPLE_W = 720;
 const SAMPLE_GAP = 2;
 
+// Coarser dot grid + probabilistic thinning keep the fill cheap enough
+// for phones while the globe still reads as continents.
+const DOT_KEEP = 0.72;
+
 const SPIN = 0.13; // rad/s — one full turn every ~48 s
 const TILT = 0.26; // rad — north pole leans toward the viewer
-const START_ANGLE = Math.PI / 2; // opens on the Americas, like the reference
+// Opens facing AFRICA (≈ 17° E centred under this projection framing).
+const START_ANGLE = -0.3;
 
 const ALPHAS = 6; // dot brightness buckets
 const SIZES = 3; // dot size buckets
-const RADII = [0.8, 1.2, 1.7]; // px at globe radius 460 (scaled by sizeScale)
+// px at globe radius 460 — never scaled up on small viewports, so the
+// fill stays light on phones (dots are the main per-frame cost).
+const RADII = [0.7, 1.0, 1.4];
+const DPR_CAP = 1.5; // backing-store cap: full-retina fills are the #1 slowdown
 
 const INTRO_MS = 1400; // fade-in of the whole scene
 const TAU = Math.PI * 2;
@@ -93,6 +107,7 @@ export default function ParticleGlobe({ className = "" }: ParticleGlobeProps) {
     let R = 1;
     let sizeScale = 1;
     let stars: Star[] = [];
+    let mobile = false;
 
     // Unit-sphere land points (loaded once, spun every frame)
     let px: Float32Array | null = null;
@@ -112,18 +127,26 @@ export default function ParticleGlobe({ className = "" }: ParticleGlobeProps) {
       const rect = canvas.getBoundingClientRect();
       W = Math.max(1, rect.width);
       H = Math.max(1, rect.height);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP);
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const desktop = W >= 1024;
-      cx = desktop ? W * 0.24 : W * 0.5;
-      cy = desktop ? H * 0.5 : H * 0.52;
-      R = desktop
-        ? Math.min(H * 0.63, W * 0.3)
-        : Math.min(W * 0.62, H * 0.44);
-      sizeScale = clamp(R / 460, 0.8, 1.7);
+      mobile = W < 1024;
+      // Whole globe visible: the radius is bounded by the nearest edge
+      // (left, the text column on desktop, top/bottom) with a small
+      // margin — the limb is never cropped at any aspect ratio.
+      const m = 0.94; // 6% breathing room
+      if (mobile) {
+        cx = W * 0.5;
+        cy = H * 0.46;
+        R = Math.min(W * 0.5, H * 0.46) * m;
+      } else {
+        cx = W * 0.24;
+        cy = H * 0.5;
+        R = Math.min(W * 0.24, W * 0.2, H * 0.46) * m;
+      }
+      sizeScale = clamp(R / 460, 0.75, 1.15);
 
       const count = clamp(Math.round((W * H) / 7000), 80, 320);
       stars = Array.from({ length: count }, () => ({
@@ -179,14 +202,13 @@ export default function ParticleGlobe({ className = "" }: ParticleGlobeProps) {
           const lat = Math.PI / 2 - ((y + 0.5) / off.height) * Math.PI;
           const cosLat = Math.cos(lat);
           // Thin toward the poles → even density on the sphere
-          const keep = Math.min(1, 1.56 * cosLat);
-          const sinLat = Math.sin(lat);
+          const keep = Math.min(1, 1.56 * cosLat) * DOT_KEEP;
           for (let x = 0; x < off.width; x += SAMPLE_GAP) {
             if (data[(y * off.width + x) * 4 + 3] <= 100) continue;
             if (Math.random() > keep) continue;
             const lon = ((x + 0.5) / off.width) * TAU - Math.PI;
             xs.push(cosLat * Math.sin(lon));
-            ys.push(sinLat);
+            ys.push(Math.sin(lat));
             zs.push(cosLat * Math.cos(lon));
           }
         }
@@ -301,7 +323,7 @@ export default function ParticleGlobe({ className = "" }: ParticleGlobeProps) {
         for (let ri = 0; ri < SIZES; ri++) {
           const b = buckets[ai * SIZES + ri];
           if (b.length === 0) continue;
-          const r = RADII[ri] * sizeScale;
+          const r = RADII[ri] * Math.min(sizeScale, 1.15);
           ctx.beginPath();
           for (let i = 0; i < b.length; i += 2) {
             ctx.moveTo(b[i] + r, b[i + 1]);
@@ -323,6 +345,8 @@ export default function ParticleGlobe({ className = "" }: ParticleGlobeProps) {
       ctx.globalAlpha = 1;
     };
 
+    // Spin lives in `angle`, never in the point arrays — resize
+    // rebuilds geometry, not the spin state.
     let angle = START_ANGLE;
 
     const render = (now: number) => {
@@ -345,7 +369,8 @@ export default function ParticleGlobe({ className = "" }: ParticleGlobeProps) {
       if (cancelled || !running) return;
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
-      angle += SPIN * dt;
+      // Frozen on mobile — Africa stays centred behind the copy.
+      if (!mobile) angle += SPIN * dt;
       render(now);
       raf = requestAnimationFrame(frame);
     };
