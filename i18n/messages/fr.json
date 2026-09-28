@@ -43,8 +43,10 @@
     "subtitle": "Excellence académique et innovation pour former les leaders de demain.",
     "hero": {
       "title": "Votre avenir commence ici",
-      "description": "Découvrez nos programmes d'études, notre corps professoral distingué et un campus vibrant dédié à votre réussite.",
-      "cta": "Postuler maintenant"
+      "subtitle": "Découvrez nos programmes d'études, notre corps professoral distingué et un campus vibrant dédié à votre réussite.",
+      "ctaPrimary": "Voir nos programmes",
+      "ctaSecondary": "En savoir plus",
+      "imageAlt": "Diplômée en toge et mortier tenant son diplôme"
     },
     "viewAll": "Voir tout",
     "programs": {

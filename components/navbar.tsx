@@ -582,7 +582,7 @@ export default function Navbar() {
         <MegaPanel
           open={dropdownOpen}
           onClose={closeMenu}
-          className="absolute inset-x-0 top-full hidden md:block"
+          className="absolute inset-x-0 top-[72px] hidden md:block"
           scrimClassName="top-[72px] hidden md:block"
           columns={dropdownColumns.map((column) => ({
             title: tDrop(column.titleKey),
@@ -597,6 +597,7 @@ export default function Navbar() {
           featured={{
             kicker: tDrop("featuredKicker"),
             title: tDrop("featuredTitle"),
+            
             description: tDrop("featuredDescription"),
             cta: tDrop("featuredCta"),
             href: `/${locale}/apply`,
