@@ -9,6 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.1",
     "@tsparticles/plugin-canvas-mask": "^4.4.0",
     "@tsparticles/plugin-manual-particles": "^4.4.0",
     "@tsparticles/react": "^4.4.0",
@@ -20,6 +22,7 @@
     "next-intl": "^4.14.5",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "three": "^0.186.1",
     "tsparticles": "^4.4.0"
   },
   "devDependencies": {

@@ -1,38 +1,43 @@
 "use client";
 
 /**
- * HoverTextSwap — two-layer staggered text swap
+ * HoverTextSwap — two-layer text swap with two animation variants
  * -------------------------------------------------------------
  * Faithful implementation of the state machine in the spec diagram:
  *
- *   Initial ──mouseenter──▶ TransitioningUp (CSS transition 0.3s, staggered
- *                           per character) ──▶ Top hidden at Y=-Height,
- *                           Bottom visible at Y=0
- *   Hover   ──mouseleave──▶ TransitioningDown (same transition, same
- *                           stagger, reversed) ──▶ back to Initial
- *
- * HTML structure (mirrors the diagram):
- *   div.container (overflow: hidden, height = one line)
- *     span.top    → char spans (A-B-O-U-T…)
- *     span.bottom → char spans (A-B-O-U-T…)  [aria-hidden duplicate]
+ *   Initial ──mouseenter──▶ TransitioningUp (CSS transition 0.3s) ──▶ Top
+ *                           hidden at Y=-Height, Bottom visible at Y=0
+ *   Hover   ──mouseleave──▶ TransitioningDown (same transition, reversed)
+ *                           ──▶ back to Initial
  *
  * Both layers live in normal flow inside a container clipped to exactly
- * one line-height, so the bottom layer naturally starts at Y=Height.
- * On hover EVERY character span gets `translateY(-100%)` — top chars exit
- * upward out of the clip, bottom chars rise into place — with a staggered
- * `transition-delay` of `index * stagger` ms (0/50/100/150/200… for the
- * 5-char example). mouseleave flips the transform back to `translateY(0)`
- * with the identical stagger, so the reverse wave plays symmetrically.
+ * one line-height (overflow-hidden + h-[1lh]), so each layer measures one
+ * line and `translateY(-100%)` always equals exactly one line of travel.
+ * The container is shrink-to-fit, so its width = the wider of the two
+ * texts — no clipping when the strings differ in length.
  *
- * Character-count agnostic: delays derive from the char index, never
- * hard-coded. `white-space: pre` keeps single-space characters intact and
- * forbids wrapping (the effect is single-line by design). The container is
- * shrink-to-fit, so its width = the wider of the two texts — no clipping
- * when the strings differ in length.
+ * The `variant` prop chooses how that translate is applied:
  *
- * Accessibility: the bottom layer is aria-hidden, focus entering the
- * container (e.g. when wrapped in a link) triggers the same swap as hover,
- * and prefers-reduced-motion disables the transition (instant swap).
+ *   VARIATION 1 — variant="char" (default): per-letter staggered wave
+ *     span.top / span.bottom each render one inline-block span PER character
+ *     (A-B-O-U-T…). On hover EVERY character span gets `translateY(-100%)` —
+ *     top chars exit upward out of the clip, bottom chars rise into place —
+ *     with a staggered `transition-delay` of `index * stagger` ms
+ *     (0/50/100/150/200… for the 5-char example). mouseleave flips back to
+ *     `translateY(0)` with the identical stagger, so the reverse wave plays
+ *     symmetrically.
+ *
+ *   VARIATION 2 — variant="word": the whole word slides as one unit
+ *     No character splitting — each layer renders the text as a single
+ *     span. On hover the WHOLE top word translates out and the WHOLE bottom
+ *     word translates in, each as one piece, with the same duration + easing
+ *     and no stagger (the `stagger` prop is ignored in this variant).
+ *
+ * Shared behavior: character/word-count agnostic; `white-space: pre` keeps
+ * spaces intact and forbids wrapping (single-line by design); the bottom
+ * layer is aria-hidden; focus entering the container (e.g. when wrapped in
+ * a link) triggers the same swap as hover; and prefers-reduced-motion
+ * disables the transition (instant swap).
  */
 
 import {
@@ -45,15 +50,26 @@ import {
 } from "react";
 import { useReducedMotion } from "framer-motion";
 
+export type HoverTextSwapVariant = "char" | "word";
+
 export interface HoverTextSwapProps
   extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Resting text (top layer). */
   top: string;
   /** Text revealed on hover (bottom layer). */
   bottom: string;
-  /** Per-character transition duration in ms. Default 300 (0.3s per spec). */
+  /**
+   * Animation variant:
+   * - "char" (default) — per-letter stagger wave.
+   * - "word" — the whole word slides as a single unit, no letter split.
+   */
+  variant?: HoverTextSwapVariant;
+  /** Transition duration for each animated unit in ms. Default 300 (0.3s per spec). */
   duration?: number;
-  /** Stagger step between characters in ms. Default 50 per spec. */
+  /**
+   * Stagger step between characters in ms. Default 50 per spec.
+   * Only used by the "char" variant — "word" moves as one piece and ignores it.
+   */
   stagger?: number;
   /** CSS timing function for the transition. */
   easing?: string;
@@ -69,6 +85,7 @@ export const HoverTextSwap = forwardRef<HTMLDivElement, HoverTextSwapProps>(
     {
       top,
       bottom,
+      variant = "char",
       duration = 300,
       stagger = 50,
       easing = DEFAULT_EASING,
@@ -113,15 +130,36 @@ export const HoverTextSwap = forwardRef<HTMLDivElement, HoverTextSwapProps>(
         : `transform ${duration}ms ${easing} ${index * stagger}ms`,
     });
 
-    const renderLayer = (text: string, layer: "top" | "bottom") => (
-      <span className="block" aria-hidden={layer === "bottom" || undefined}>
-        {splitChars(text).map((char, i) => (
-          <span key={`${layer}-${i}`} className="inline-block" style={charStyle(i)}>
-            {char}
+    // VARIATION 2 ("word") — one transform for the entire layer: the whole
+    // text slides as a single unit, same duration + easing, no stagger.
+    const wordStyle: CSSProperties = {
+      transform: hovered ? "translateY(-100%)" : "translateY(0%)",
+      transition: reduceMotion ? "none" : `transform ${duration}ms ${easing}`,
+    };
+
+    const renderLayer = (text: string, layer: "top" | "bottom") => {
+      const hidden = layer === "bottom" || undefined;
+
+      // Variation 2 — no character splitting, the word moves as a whole.
+      if (variant === "word") {
+        return (
+          <span className="block" aria-hidden={hidden} style={wordStyle}>
+            {text}
           </span>
-        ))}
-      </span>
-    );
+        );
+      }
+
+      // Variation 1 (default) — per-character stagger wave.
+      return (
+        <span className="block" aria-hidden={hidden}>
+          {splitChars(text).map((char, i) => (
+            <span key={`${layer}-${i}`} className="inline-block" style={charStyle(i)}>
+              {char}
+            </span>
+          ))}
+        </span>
+      );
+    };
 
     return (
       <div

@@ -1,11 +1,10 @@
-import { getTranslations } from "next-intl/server";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { ArrowUpRight } from "lucide-react";
 
 import { Button } from "@/components/ui/Buttom";
-import { HoverTextSwap } from "@/components/ui/HoverTextSwap";
 import Container from "@/components/container";
+import ParticleGlobe from "@/components/particle-globe";
 
 export default async function HomePage({
   params,
@@ -18,68 +17,69 @@ export default async function HomePage({
   const t = await getTranslations("home");
 
   return (
-    <div>
-      <Container>
-        
-        <h1>{t("title")}</h1>
-        <p>{t("subtitle")}</p>
-        <Button variant="solid" radius="full" icon={<ArrowUpRight size={16} />}>
-          Apply Now
-        </Button>
-
-        <Button
-          variant="outline"
-          radius="lg"
-          size="lg"
-          tone="primary"
-          icon={<ArrowUpRight size={18} />}
-          iconPosition="left"
-        >
-          Explore Programs
-        </Button>
-
-        <Button variant="outline" radius="full" size="sm">
-          Learn More
-        </Button>
-
-        {/* HoverTextSwap live demo */}
-        <section className="mt-14 flex flex-col gap-6 pb-16">
-          <span className="text-sm font-medium tracking-widest text-ink/60 uppercase">
-            HoverTextSwap demo
-          </span>
-
-          {/* big heading: default 300ms / 50ms stagger */}
-          <h2 className="text-6xl">
-            <HoverTextSwap top="ABOUT" bottom="JAFAN" />
-          </h2>
-
-        </section>
-      </Container>
-
-      {/*
-        Black section demo — opts in with data-navbar="black", so the
-        navbar turns black (bg-ink, white text) exactly while this section
-        sits under it, and keeps its current color anywhere else.
-      */}
+    <>
+      {/* =========== HERO SECTION ========== */}
       <section
         data-navbar="black"
-        className="mt-16 flex min-h-[85vh] flex-col justify-center gap-6 bg-ink px-6 py-32 text-white md:px-12"
+        className="relative flex min-h-[100vh] overflow-hidden bg-ink"
       >
-        <span className="text-sm font-medium tracking-widest text-white/50 uppercase">
-          Navbar demo — scroll up and down
-        </span>
+        {/* -------------------------------------------------------------- */}
+        {/* Backdrop — starfield + auto-rotating particle earth.            */}
+        {/* Left on desktop (text sits right), centred BEHIND the copy      */}
+        {/* on mobile.                                                      */}
+        {/* -------------------------------------------------------------- */}
+        <ParticleGlobe className="absolute inset-0 z-0" />
 
-        <h2 className="text-6xl">
-          <HoverTextSwap top="BLACK SECTION" bottom="NAVBAR IS BLACK" />
-        </h2>
+        {/* Mobile only — the globe sits BEHIND the copy, so an ink scrim
+            + soft gradient sit over it to keep the text readable and the
+            colours from blending into the particle field. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[1] bg-ink/55 lg:hidden"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-ink via-ink/70 to-ink/20 lg:hidden"
+        />
 
-        <p className="max-w-xl text-white/60">
-          This section opted in with <code>{'data-navbar="black"'}</code>. While it
-          sits under the navbar, the navbar turns black with white text. Scroll
-          it past the top of the screen and the navbar returns to its normal
-          transparent / white style.
-        </p>
+        {/* -------------------------------------------------------------- */}
+        {/* Copy — right column from lg up, over the globe below lg.         */}
+        {/* -------------------------------------------------------------- */}
+        <Container className="relative z-10 flex w-full flex-col justify-center py-24 lg:py-0">
+          <div className="text-white lg:ml-auto lg:w-[52%] lg:max-w-[640px] xl:w-[48%]">
+            <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight [text-shadow:0_2px_28px_rgba(24,24,24,0.9)] lg:[text-shadow:0_2px_28px_rgba(24,24,24,0.65)] sm:text-5xl md:text-6xl lg:text-7xl">
+              {t("hero.title")}
+            </h1>
+
+            <p className="font-body mt-5 max-w-md text-sm leading-relaxed text-white/85 [text-shadow:0_1px_14px_rgba(24,24,24,0.95)] md:text-base lg:text-white/60">
+              {t("hero.subtitle")}
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <Button
+                variant="solid"
+                tone="white"
+                radius="full"
+                size="lg"
+                href={`/${locale}/programs`}
+                icon={<ArrowUpRight size={18} />}
+              >
+                {t("hero.ctaPrimary")}
+              </Button>
+
+              <Button
+                variant="outline"
+                tone="white"
+                radius="full"
+                size="lg"
+                href={`/${locale}/about`}
+              >
+                {t("hero.ctaSecondary")}
+              </Button>
+            </div>
+          </div>
+        </Container>
       </section>
-    </div>
+    </>
   );
 }

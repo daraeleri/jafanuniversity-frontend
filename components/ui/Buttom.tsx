@@ -39,7 +39,7 @@ import { motion } from "framer-motion";
 export type ButtonVariant = "solid" | "outline";
 export type ButtonRadius = "full" | "lg";
 export type ButtonSize = "sm" | "md" | "lg";
-export type ButtonTone = "ink" | "primary";
+export type ButtonTone = "ink" | "primary" | "white";
 export type IconPosition = "left" | "right";
  
 interface SizeConfig {
@@ -67,7 +67,13 @@ const EXPAND_SCALE_DOT = 60;
 const TONE_VAR: Record<ButtonTone, string> = {
   ink: "var(--color-ink)",
   primary: "var(--color-primary)",
+  white: "var(--color-white)",
 };
+
+// Label colour while the shape floods the button: white on every tone —
+// except white itself, where white-on-white would vanish → ink instead.
+const floodedColor = (tone: ButtonTone) =>
+  tone === "white" ? "var(--color-ink)" : "var(--color-white)";
  
 // Retreating to the icon/dot: quick, decisive.
 const CONTRACT_DURATION = 0.4;
@@ -125,7 +131,13 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
     const inset = (cfg.height - cfg.iconBox) / 2;
     const shapeSize = hasIcon ? cfg.iconBox : cfg.dotSize;
     const expandScale = hasIcon ? EXPAND_SCALE_ICON : EXPAND_SCALE_DOT;
+    const restScale = hasIcon ? 1 : 0;
  
+    // The icon always sits on a tone-coloured shape (flooded or dot),
+    // so it needs the same inversion as the flooded label on white.
+    const iconColor =
+      tone === "white" ? "var(--color-ink)" : "var(--color-white)";
+
     const shapeDuration = expanded ? EXPAND_DURATION : CONTRACT_DURATION;
     const shapeEase = expanded ? EASE_EXPAND : EASE_CONTRACT;
  
@@ -193,14 +205,14 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
           aria-hidden
           className="pointer-events-none"
           style={shapeStyle}
-          animate={{ scale: expanded ? expandScale : 1 }}
+          animate={{ scale: expanded ? expandScale : restScale }}
           transition={{ duration: shapeDuration, ease: shapeEase }}
         />
  
         {/* label */}
         <motion.span
           className="relative z-10 whitespace-nowrap"
-          animate={{ color: expanded ? "var(--color-white)" : toneColor }}
+          animate={{ color: expanded ? floodedColor(tone) : toneColor }}
           transition={{ duration: LABEL_DURATION, ease: EASE_LABEL }}
         >
           {children}
@@ -209,8 +221,8 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
         {/* icon — always sits on the shape, so it's always white */}
         {hasIcon && (
           <span
-            className="relative z-10 flex items-center justify-center text-white"
-            style={iconSlotStyle}
+            className="relative z-10 flex items-center justify-center"
+            style={{ ...iconSlotStyle, color: iconColor }}
           >
             {icon}
           </span>

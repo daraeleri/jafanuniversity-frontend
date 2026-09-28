@@ -6,6 +6,14 @@
     "apply": "Apply",
     "verify": "Verify Diploma",
     "language": "Language",
+    "userMenu": {
+      "account": "Account",
+      "dashboard": "Dashboard",
+      "courses": "My Courses",
+      "grades": "Grades",
+      "payments": "Payments",
+      "signOut": "Sign out"
+    },
     "about": "About",
     "contact": "Contact",
     "readMore": "Read more",
@@ -35,8 +43,10 @@
     "subtitle": "Academic excellence and innovation to shape the leaders of tomorrow.",
     "hero": {
       "title": "Your future starts here",
-      "description": "Discover our academic programs, distinguished faculty, and a vibrant campus dedicated to your success.",
-      "cta": "Apply now"
+      "subtitle": "Discover our academic programs, distinguished faculty, and a vibrant campus dedicated to your success.",
+      "ctaPrimary": "See our programs",
+      "ctaSecondary": "Learn more",
+      "imageAlt": "Graduate in cap and gown holding a diploma"
     },
     "viewAll": "View all",
     "programs": {

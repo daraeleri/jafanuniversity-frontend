@@ -16,7 +16,8 @@
  *    `absolute inset-x-0 top-full` under a fixed header). The nearest
  *    positioned ancestor becomes the anchor.
  *  - Content: pass `columns` (title + labelled links), an optional
- *    `featured` CTA card, and/or `children` for fully custom cells.
+ *    `featured` banner (Riot-style: dark gradient, oversized title, image
+ *    fading in through a smooth ink dissolve), and/or `children` for custom cells.
  *    Labels are pre-resolved strings, so i18n stays in the caller.
  *
  * Interaction contract (same as the navbar originally had):
@@ -29,6 +30,7 @@
  */
 
 import Link from "next/link";
+import Image from "next/image";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
@@ -44,6 +46,12 @@ export type MegaPanelFeatured = {
   description?: string;
   cta: string;
   href: string;
+  /**
+   * Optional artwork URL (remote host must be in next.config images
+   * remotePatterns). Rendered full-bleed on the right, fading into the
+   * dark gradient through a smooth ink dissolve (`.ink-fade-l`).
+   */
+  image?: string;
 };
 
 export interface MegaPanelProps {
@@ -55,7 +63,7 @@ export interface MegaPanelProps {
   onItemClick?: (href: string) => void;
   /** Data-driven link columns, revealed with a staggered cascade. */
   columns?: MegaPanelColumn[];
-  /** Theme-blue CTA card rendered as the last grid cell. */
+  /** Riot-style featured banner rendered as the last grid cell. */
   featured?: MegaPanelFeatured;
   /** Extra custom cells appended after `featured` in the grid. */
   children?: ReactNode;
@@ -135,7 +143,7 @@ export function MegaPanel({
               reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.995 }
             }
             transition={{ duration: 0.35, ease: EASE }}
-            className={`overflow-hidden border-t border-ink/5 bg-white shadow-[0_24px_48px_-16px_rgba(24,24,24,0.18)] ${className}`}
+            className={`overflow-hidden  border-ink/5 bg-white shadow-[0_24px_48px_-16px_rgba(24,24,24,0.18)] ${className}`}
           >
             <div className={contentClassName}>
               <div className={resolvedGrid}>
@@ -186,7 +194,7 @@ export function MegaPanel({
                   </div>
                 ))}
 
-                {/* Featured CTA card */}
+                {/* Featured CTA — Riot-style banner card */}
                 {featured && (
                   <motion.div
                     initial={{ opacity: 0, y: 14 }}
@@ -196,26 +204,59 @@ export function MegaPanel({
                     <Link
                       href={featured.href}
                       onClick={() => handleItemClick(featured.href)}
-                      className="group block overflow-hidden rounded-2xl bg-primary p-8 text-white transition-transform duration-300 hover:-translate-y-1"
+                      className="group relative block min-h-[280px] overflow-hidden rounded-2xl bg-ink text-white transition-transform duration-300 hover:-translate-y-1"
                     >
-                      <p className="font-body text-xs font-medium uppercase tracking-widest text-white/60">
-                        {featured.kicker}
-                      </p>
-                      <p className="font-heading mt-3 text-2xl font-bold">
-                        {featured.title}
-                      </p>
-                      {featured.description && (
-                        <p className="font-body mt-2 text-sm text-white/70">
-                          {featured.description}
-                        </p>
+                      {/* Artwork — full-bleed, melted into the dark side
+                          through a torn-paper edge */}
+                      {featured.image && (
+                        <>
+                          <Image
+                            src={featured.image}
+                            alt=""
+                            fill
+                            sizes="(min-width: 1280px) 420px, (min-width: 768px) 33vw, 100vw"
+                            priority
+                            className="object-cover object-center"
+                          />
+                          {/* Ink fade — smooth left-to-right dissolve, fully
+                              opaque over the text side, clear over the image */}
+                          <div
+                            className="ink-fade-l absolute inset-y-0 left-0 w-[72%]"
+                            aria-hidden="true"
+                          />
+                          {/* Gradient re-balance — keeps the text side dark
+                              without flattening the artwork */}
+                          <div
+                            className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/35 to-transparent"
+                            aria-hidden="true"
+                          />
+                        </>
                       )}
-                      <span className="font-body mt-6 inline-flex items-center gap-2 text-sm font-medium">
-                        {featured.cta}
-                        <ArrowUpRight
-                          size={16}
-                          className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                        />
-                      </span>
+
+                      {/* Copy — stacked over the artwork (text side) */}
+                      <div className="relative flex h-full min-h-[280px] flex-col justify-between p-8">
+                        <p className="font-body max-w-[55%] text-xs font-medium uppercase tracking-widest text-white/60">
+                          {featured.kicker}
+                        </p>
+                        <div>
+                          <p className="font-heading max-w-[55%] text-4xl font-extrabold uppercase leading-[0.95] tracking-tight">
+                            {featured.title}
+                          </p>
+                          {featured.description && (
+                            <p className="font-body mt-3 max-w-[55%] text-sm leading-relaxed text-white/70">
+                              {featured.description}
+                            </p>
+                          )}
+                          <span className="font-body mt-6 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
+                            {featured.cta}
+                            <ArrowUpRight
+                              size={16}
+                              strokeWidth={2.5}
+                              className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            />
+                          </span>
+                        </div>
+                      </div>
                     </Link>
                   </motion.div>
                 )}
