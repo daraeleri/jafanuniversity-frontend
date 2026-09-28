@@ -373,6 +373,9 @@ export default function LoadingScreen() {
       doneRef.current = true;
       cancelAnimationFrame(raf);
       document.body.style.overflow = prevOverflow;
+      // Signal to CSS (and any listener) that the intro is over — the hero
+      // title's outline → solid fill animation keys off this class.
+      document.documentElement.classList.add("app-loaded");
       setFinished(true);
     };
 
