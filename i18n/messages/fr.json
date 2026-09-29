@@ -53,6 +53,35 @@
       "title": "Nos Programmes",
       "description": "Explorez nos facultés et trouvez le programme qui correspond à vos ambitions."
     },
+    "impact": {
+      "kicker": "Notre Impact",
+      "headlineTop": "Une éducation qui porte.",
+      "headlineBottom": "Des avenirs qui durent.",
+      "lead": "Avec toutes les facultés sous un même toit et une équipe académique responsable, votre parcours avance comme vos ambitions l'exigent : avec rigueur, régularité et sans compromis.",
+      "leadStrong": "Cela signifie aucun crédit perdu entre les facultés. Aucun retard enfoui dans l'administration. Une seule université, responsable de la première heure de cours jusqu'au diplôme final.",
+      "cta": "Découvrir nos programmes",
+      "imageAlt": "Diplômée en toge et mortier tenant son diplôme",
+      "imageCaption": "Promotion 2026 — Cérémonie de remise des diplômes",
+      "statsCaption": "De parcours innombrables émerge la clarté",
+      "stats": {
+        "students": {
+          "value": "12 500",
+          "label": "Étudiants inscrits dans toutes les facultés"
+        },
+        "programs": {
+          "value": "60",
+          "label": "Programmes d'études, de la théologie à la philosophie"
+        },
+        "faculty": {
+          "value": "400",
+          "label": "Enseignants-chercheurs distingués"
+        },
+        "graduates": {
+          "value": "98",
+          "label": "Diplômés en emploi dans les six mois"
+        }
+      }
+    },
     "stats": {
       "students": "Étudiants",
       "programs": "Programmes",

@@ -4,6 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 
 import { Button } from "@/components/ui/Buttom";
 import Container from "@/components/container";
+import ImpactSection from "@/components/pages/home/impact-section";
 import ParticleGlobe from "@/components/particle-globe";
 
 export default async function HomePage({
@@ -80,6 +81,9 @@ export default async function HomePage({
           </div>
         </Container>
       </section>
+
+      {/* =========== IMPACT SECTION ========== */}
+      <ImpactSection locale={locale} />
     </>
   );
 }

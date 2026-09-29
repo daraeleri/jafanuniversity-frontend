@@ -53,6 +53,35 @@
       "title": "Our Programs",
       "description": "Explore our faculties and find the program that matches your ambitions."
     },
+    "impact": {
+      "kicker": "Our Impact",
+      "headlineTop": "Education that moves.",
+      "headlineBottom": "Futures that stay.",
+      "lead": "With every faculty under one roof and an accountable academic team, your journey moves the way your ambition demands: predictably, rigorously, and without compromise.",
+      "leadStrong": "That means no lost credits between faculties. No delays buried in administration. Just one university, accountable from first lecture to final degree.",
+      "cta": "Discover our programs",
+      "imageAlt": "Graduate in cap and gown holding a diploma",
+      "imageCaption": "Class of 2026 — Commencement Ceremony",
+      "statsCaption": "From countless journeys, clarity emerges",
+      "stats": {
+        "students": {
+          "value": "12,500",
+          "label": "Students enrolled across all faculties"
+        },
+        "programs": {
+          "value": "60",
+          "label": "Degree programs, from theology to philosophy"
+        },
+        "faculty": {
+          "value": "400",
+          "label": "Distinguished faculty members guiding research"
+        },
+        "graduates": {
+          "value": "98",
+          "label": "Graduate employment within six months"
+        }
+      }
+    },
     "stats": {
       "students": "Students",
       "programs": "Programs",

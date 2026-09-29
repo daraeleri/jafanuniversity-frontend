@@ -271,17 +271,17 @@ export default function ParticleGlobe({ className = "" }: ParticleGlobeProps) {
       ctx.fillRect(0, 0, W, H);
 
       // bright bloom on the bottom-left limb (the "light source")
-      const gx = cx - R * 0.42;
-      const gy = cy + R * 0.5;
-      const bloom = ctx.createRadialGradient(gx, gy, 0, gx, gy, R * 1.55);
-      bloom.addColorStop(0, "rgba(14,28,150,0.16)");
-      bloom.addColorStop(0.2, "rgba(40,74,255,0.34)");
-      bloom.addColorStop(0.27, "rgba(74,114,255,0.42)");
-      bloom.addColorStop(0.36, "rgba(46,80,255,0.2)");
-      bloom.addColorStop(0.55, "rgba(30,50,200,0.05)");
-      bloom.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = bloom;
-      ctx.fillRect(0, 0, W, H);
+      // const gx = cx - R * 0.42;
+      // const gy = cy + R * 0.5;
+      // const bloom = ctx.createRadialGradient(gx, gy, 0, gx, gy, R * 1.55);
+      // bloom.addColorStop(0, "rgba(14,28,150,0.16)");
+      // bloom.addColorStop(0.2, "rgba(40,74,255,0.34)");
+      // bloom.addColorStop(0.27, "rgba(74,114,255,0.42)");
+      // bloom.addColorStop(0.36, "rgba(46,80,255,0.2)");
+      // bloom.addColorStop(0.55, "rgba(30,50,200,0.05)");
+      // bloom.addColorStop(1, "rgba(0,0,0,0)");
+      // ctx.fillStyle = bloom;
+      // ctx.fillRect(0, 0, W, H);
 
       ctx.globalCompositeOperation = "source-over";
     };
