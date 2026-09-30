@@ -84,6 +84,8 @@ export default async function HomePage({
 
       {/* =========== IMPACT SECTION ========== */}
       <ImpactSection locale={locale} />
+
+      {/*  */}
     </>
   );
 }
