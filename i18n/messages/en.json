@@ -51,7 +51,26 @@
     "viewAll": "View all",
     "programs": {
       "title": "Our Programs",
-      "description": "Explore our faculties and find the program that matches your ambitions."
+      "description": "Explore our faculties and find the program that matches your ambitions.",
+      "kicker": "Our Faculties",
+      "headlineTop": "Every calling.",
+      "headlineBottom": "One university.",
+      "lead": "From sacred scripture to philosophy, our ten faculties form readers, thinkers, and leaders — every degree under one roof.",
+      "leadStrong": "One administration, one student record, one university accountable from the first lecture to the final degree.",
+      "cta": "All programs",
+      "imageAlt": "Graduate in cap and gown holding a diploma",
+      "cards": {
+        "theology": "The systematic study of God, doctrine, and the Christian tradition.",
+        "divinity": "Pastoral formation grounded in scripture, worship, and service.",
+        "biblicalStudies": "Original languages, hermeneutics, and the biblical canon in depth.",
+        "ministry": "Practical leadership for churches, missions, and communities.",
+        "pastoralCare": "Counseling, presence, and accompaniment through life's seasons.",
+        "churchHistory": "Two millennia of movements, figures, and ideas.",
+        "ethics": "Moral reasoning for a world that keeps changing.",
+        "philosophy": "Rigorous thought, from the classics to contemporary debate.",
+        "scripture": "Deep reading of the biblical texts in their history and genre.",
+        "liturgical": "The rites, seasons, and music that shape worship."
+      }
     },
     "impact": {
       "kicker": "Our Impact",

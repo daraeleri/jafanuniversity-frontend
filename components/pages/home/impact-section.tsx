@@ -218,7 +218,7 @@ export default function ImpactSection({ locale }: { locale: string }) {
                 />
               </motion.div>
 
-              <div className="absolute inset-0 bg-gradient-to-b from-white/0 via-white/90 to-white" />
+              <div className="absolute inset-0 bg-linear-to-t from-white via-white/20 to-transparent" />
 
               {/* Mosaic — bottom-anchored grid of PERFECT squares (every
                   cell is aspect-square, so tile size = column width)
@@ -272,7 +272,7 @@ export default function ImpactSection({ locale }: { locale: string }) {
                 <h2 className="px-2 font-heading text-[clamp(2.5rem,6vw,5.5rem)] leading-[0.95] font-extrabold tracking-tight uppercase">
                   <BlurReveal
                     as="span"
-                    className="block text-ink/25"
+                    className="block text-ink"
                     delay={0.05}
                     stagger={0.1}
                     duration={0.85}

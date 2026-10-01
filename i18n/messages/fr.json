@@ -51,7 +51,26 @@
     "viewAll": "Voir tout",
     "programs": {
       "title": "Nos Programmes",
-      "description": "Explorez nos facultés et trouvez le programme qui correspond à vos ambitions."
+      "description": "Explorez nos facultés et trouvez le programme qui correspond à vos ambitions.",
+      "kicker": "Nos Facultés",
+      "headlineTop": "Chaque vocation.",
+      "headlineBottom": "Une université.",
+      "lead": "De l'Écriture sainte à la philosophie, nos dix facultés forment des lecteurs, des penseurs et des leaders — tous les diplômes sous un même toit.",
+      "leadStrong": "Une administration, un dossier étudiant, une université responsable de la première heure de cours jusqu'au diplôme final.",
+      "cta": "Tous les programmes",
+      "imageAlt": "Diplômée en toge et mortier tenant son diplôme",
+      "cards": {
+        "theology": "L'étude systématique de Dieu, de la doctrine et de la tradition chrétienne.",
+        "divinity": "La formation pastorale enracinée dans l'Écriture, le culte et le service.",
+        "biblicalStudies": "Les langues originales, l'herméneutique et le canon biblique en profondeur.",
+        "ministry": "Un leadership pratique pour les églises, les missions et les communautés.",
+        "pastoralCare": "Écoute, conseil et accompagnement à chaque saison de la vie.",
+        "churchHistory": "Deux millénaires de mouvements, de figures et d'idées.",
+        "ethics": "Le raisonnement moral pour un monde sans cesse en changement.",
+        "philosophy": "La pensée rigoureuse : des classiques au débat contemporain.",
+        "scripture": "La lecture approfondie des textes bibliques dans leur histoire et leur genre.",
+        "liturgical": "Les rites, les temps liturgiques et la musique qui façonnent le culte."
+      }
     },
     "impact": {
       "kicker": "Notre Impact",
