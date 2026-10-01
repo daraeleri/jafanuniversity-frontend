@@ -59,6 +59,13 @@
       "leadStrong": "Une administration, un dossier étudiant, une université responsable de la première heure de cours jusqu'au diplôme final.",
       "cta": "Tous les programmes",
       "imageAlt": "Diplômée en toge et mortier tenant son diplôme",
+      "statement": {
+        "kicker": "Un mot de Jafan",
+        "headingTop": "Jafan",
+        "headingBottom": "Université",
+        "body": "Jafan Université est un ministère de la Parole — fondée pour former des lecteurs, des penseurs et des serviteurs qui conduiront l'Église et le monde. Ici, l'Écriture et le savoir se rencontrent sous un même toit : dix facultés, une seule exigence, et une communauté qui connaît votre nom de la première heure de cours jusqu'au diplôme final.",
+        "imageAlt": "Diplômée en toge et mortier tenant son diplôme"
+      },
       "cards": {
         "theology": "L'étude systématique de Dieu, de la doctrine et de la tradition chrétienne.",
         "divinity": "La formation pastorale enracinée dans l'Écriture, le culte et le service.",

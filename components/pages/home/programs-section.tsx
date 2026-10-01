@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { motion, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -23,21 +24,26 @@ import {
 import { Button } from "@/components/ui/Buttom";
 import { BlurReveal } from "@/components/ui/BlurReveal";
 import { useLenis } from "@/components/lenis-provider";
+import { mosaicRand } from "@/components/pages/home/mosaic";
 import ProgramsParticles, {
   type ProgramsSceneState,
 } from "@/components/pages/home/programs-particles";
 
 /**
- * ProgramsSection — the "Our Programs" chapter that follows the Impact
- * section, staged like the United Carriers services screen.
+ * ProgramsSection — the "Our Programs" chapter, staged like the
+ * United Carriers services screen. It opens with the Jafan ministry
+ * note (statement, blur-revealed) — part of THIS section, not a
+ * section of its own.
  *
  * DESKTOP (lg+ AND no reduced-motion): one pinned chapter, ~6.8 screens
  * of scroll scrubbed through five acts of a single GSAP timeline:
  *
- *   A · ASSEMBLY (90% white / 10% ink) — the section opens as a quiet
- *       pre-scene: white page, thin ink horizon, ghost word barely there.
- *       Particles rise out of the horizon and assemble the graduation
- *       cutout at centre (programs-particles.tsx samples hero-image.png).
+ *   A · STATEMENT → PARTICLES (90% white / 10% ink) — the pre-scene
+ *       shows the Jafan note (two-tone heading, body, a mosaic board of
+ *       cropped cutout tiles on the right), blur-revealed while the
+ *       section scrolls into view. On scroll the note blurs away while the
+ *       collage pixelates in place and the dots re-form the graduate
+ *       at centre (programs-particles.tsx samples hero-image.png).
  *       A "00" readout sits under the navbar, like the reference's
  *       speedometer before the truck moves.
  *   B · GLIDE — the assembled figure fades into the real <img> while it
@@ -54,11 +60,10 @@ import ProgramsParticles, {
  *   E · EXIT — the ink band rises 50vh → 100vh and swallows the scene:
  *       the page continues on full ink.
  *
- * MOBILE / reduced-motion: nothing pins — a vertical stack exactly like
- * the reference's phone layout: white intro (ghost + photo straddling
- * the boundary) → ink panel with the two-tone headline, lead, CTA and
- * the faculties as stacked, hairline-divided cards. GSAP only does
- * gentle vertical fade-ups here.
+ * MOBILE / reduced-motion: nothing pins — a vertical stack: the
+ * statement (text left, mosaic board right) → ink panel with the
+ * two-tone headline, lead, CTA and the faculties as stacked,
+ * hairline-divided cards. GSAP only does gentle vertical fade-ups.
  *
  * The mode is chosen in a layout effect (SSR renders the vertical
  * stack, so no-JS and crawlers always get usable markup).
@@ -100,12 +105,62 @@ const GHOST_FAINT = "rgba(12,24,204,0.04)";
 const GHOST_DIM = "rgba(12,24,204,0.10)";
 const GHOST_BRIGHT = "rgba(12,24,204,0.20)";
 
+/* ---- Statement mosaic — the same DNA as the Impact pin-board ----
+   Perfect squares driven by the shared mosaicRand hash: cropped photo
+   cells (three crop variants of the same cutout, some duotoned with
+   the palette) interleaved with solid blocks and tints. The (3, 4)
+   offset yields a balanced 3×3 — five photo tiles, one solid primary,
+   one solid ink, two light tints. */
+const STATEMENT_CROPS = [
+  "object-top scale-[1.45]",
+  "object-center scale-[1.15]",
+  "object-bottom scale-[1.45]",
+];
+
+type StatementTile =
+  | { kind: "photo"; crop: string; tint?: string }
+  | { kind: "block"; cls: string };
+
+function statementTiles(cols: number, rows: number): StatementTile[] {
+  const cells: StatementTile[] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const v = mosaicRand(r + 3, c + 4);
+      const crop =
+        STATEMENT_CROPS[
+          Math.floor(mosaicRand(r + 9, c + 1) * STATEMENT_CROPS.length) %
+            STATEMENT_CROPS.length
+        ];
+      if (v < 0.34) {
+        cells.push({ kind: "photo", crop });
+      } else if (v < 0.46) {
+        cells.push({
+          kind: "photo",
+          crop,
+          tint: v < 0.4 ? "bg-primary/40" : "bg-ink/25",
+        });
+      } else if (v < 0.58) {
+        cells.push({ kind: "block", cls: "bg-primary" });
+      } else if (v < 0.67) {
+        cells.push({ kind: "block", cls: "bg-ink" });
+      } else if (v < 0.78) {
+        cells.push({ kind: "block", cls: "bg-primary/20" });
+      } else {
+        cells.push({ kind: "block", cls: "bg-ink/10" });
+      }
+    }
+  }
+  return cells;
+}
+
 export default function ProgramsSection({ locale }: { locale: string }) {
   const t = useTranslations("home.programs");
   const tNav = useTranslations("common.navbarDropdown");
   const tCommon = useTranslations("common");
 
   const sectionRef = useRef<HTMLElement>(null);
+  const statementRef = useRef<HTMLDivElement>(null);
+  const collageRef = useRef<HTMLDivElement>(null);
   const sceneGroupRef = useRef<HTMLDivElement>(null);
   const ghostLayerRef = useRef<HTMLDivElement>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
@@ -122,9 +177,8 @@ export default function ProgramsSection({ locale }: { locale: string }) {
 
   /** Shared mutable scene state — tweened by GSAP, read by the canvas. */
   const scene = useRef<ProgramsSceneState>({
-    intro: 0,
     assembly: 0,
-    particleAlpha: 1,
+    particleAlpha: 0,
     horizon: 0,
     trackX: 0,
     dust: 0,
@@ -132,6 +186,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
 
   const [mode, setMode] = useState<Mode>("vertical");
   const lenis = useLenis();
+  const reduceMotion = useReducedMotion();
 
   /* Decide the mode before paint: the filmstrip needs a wide viewport
      AND no reduced-motion preference; everything else gets the stack. */
@@ -151,6 +206,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
+      const statement = statementRef.current;
       const track = trackRef.current;
       const ghost = ghostRef.current;
       const ghostLayer = ghostLayerRef.current;
@@ -164,6 +220,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
       const counterWrap = counterWrapRef.current;
       const readoutWrap = readoutWrapRef.current;
       if (
+        !statement ||
         !track ||
         !ghost ||
         !ghostLayer ||
@@ -180,9 +237,8 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         return;
 
       // Reset the shared scene state for a fresh run-through.
-      scene.current.intro = 0;
       scene.current.assembly = 0;
-      scene.current.particleAlpha = 1;
+      scene.current.particleAlpha = 0;
       scene.current.trackX = 0;
       scene.current.dust = 0;
       scene.current.horizon = (window.innerHeight * WHITE_VH) / 100;
@@ -228,32 +284,49 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         },
       });
 
-      /* ---------- PRE — hand-off from the Impact section ----------
-         While the section scrolls into view (before the pin engages)
-         the resting "teacher dust" cloud fades in — the echo of the
-         photo leaving the previous section. Its own scrubbed trigger,
-         one viewport before the main pin starts. */
-      gsap.fromTo(
-        scene.current,
-        { intro: 0 },
-        {
-          intro: 1,
-          ease: "none",
-          scrollTrigger: {
-            trigger: sectionRef.current!,
-            start: "top bottom",
-            end: "top top",
-            scrub: true,
-          },
-        },
-      );
+      /* ---------- STATEMENT — pre-pin fade-ups ----------
+         The note's text reveals itself with BlurReveal (framer-motion)
+         while the section scrolls into view; these are the non-text
+         bits: kicker, collage, CTA. */
+      gsap.utils
+        .toArray<HTMLElement>("[data-vanim]", statement)
+        .forEach((el) => {
+          gsap.from(el, {
+            y: 28,
+            autoAlpha: 0,
+            duration: 0.7,
+            ease: "power3.out",
+            scrollTrigger: { trigger: el, start: "top 92%", once: true },
+          });
+        });
 
-      /* ---------- ACT A — particle assembly (pre-scene) ---------- */
+      /* ---------- ACT A — the note turns into particles ----------
+         The statement blurs out of focus while its collage pixelates
+         in place (particleAlpha fades the dots in over the same rect),
+         then the dots leave and lock onto the graduate. */
+      tl.fromTo(
+        statement,
+        { filter: "blur(0px)", y: 0, autoAlpha: 1 },
+        {
+          filter: "blur(14px)",
+          y: -30,
+          autoAlpha: 0,
+          duration: 0.5,
+          ease: "power2.inOut",
+          immediateRender: false,
+        },
+        ACT.A + 0.05,
+      );
+      tl.to(
+        scene.current,
+        { particleAlpha: 1, duration: 0.35, ease: "power1.out" },
+        ACT.A + 0.08,
+      );
       tl.fromTo(
         scene.current,
         { assembly: 0 },
-        { assembly: 1, duration: 1, ease: "power1.inOut" },
-        ACT.A,
+        { assembly: 1, duration: 0.95, ease: "power1.inOut" },
+        ACT.A + 0.1,
       ).fromTo(
         readout,
         { y: 10, autoAlpha: 0 },
@@ -529,6 +602,107 @@ export default function ProgramsSection({ locale }: { locale: string }) {
     </div>
   );
 
+  /* Mosaic board renderer — tiles reveal with the Impact mosaic's
+      scale-up stagger (skipped under reduced motion). */
+  const statementMosaic = (cols: number, rows: number) =>
+    statementTiles(cols, rows).map((tile, i) => (
+      <motion.div
+        key={`statement-${i}`}
+        initial={reduceMotion ? false : { opacity: 0, scale: 0.8 }}
+        whileInView={{ opacity: 1, scale: 1 }}
+        viewport={{ once: true, margin: "-8% 0px" }}
+        transition={{
+          duration: 0.6,
+          delay: 0.15 + Math.min(i, 40) * 0.035,
+          ease: [0.16, 1, 0.3, 1],
+        }}
+        className={`relative aspect-square overflow-hidden ${
+          tile.kind === "block" ? tile.cls : "bg-primary/[0.06]"
+        }`}
+      >
+        {tile.kind === "photo" ? (
+          <>
+            <Image
+              src="/images/hero-image.png"
+              alt=""
+              aria-hidden="true"
+              width={1344}
+              height={1170}
+              className={`absolute inset-0 h-full w-full select-none object-cover ${tile.crop}`}
+            />
+            {tile.tint ? (
+              <span className={`absolute inset-0 ${tile.tint}`} />
+            ) : null}
+          </>
+        ) : null}
+      </motion.div>
+    ));
+
+  /* ---- Statement body — the Jafan note, shared by the desktop
+          pre-scene and the vertical stack. Left: kicker, two-tone
+          heading, body, CTA. Right: a mosaic board of cropped cutout
+          tiles + palette blocks (Impact pin-board DNA) — on desktop
+          it is also the particle layer's starting rect (collageRef). ---- */
+  const statementBody = (
+    <div className="grid w-full grid-cols-12 items-center gap-6 lg:gap-10">
+      <div className="col-span-12 lg:col-span-6">
+        <p
+          data-vanim
+          className="font-body text-xs font-medium tracking-[0.25em] text-ink/50 uppercase"
+        >
+          {t("statement.kicker")}
+        </p>
+
+        <h2 className="font-heading mt-5 text-[clamp(2.75rem,8.5vw,7rem)] leading-[0.85] font-extrabold tracking-tight uppercase">
+          <span className="block font-medium text-primary">
+            <BlurReveal as="span" stagger={0.09} blur={16}>
+              {t("statement.headingTop")}
+            </BlurReveal>
+          </span>
+          <span className="block text-ink">
+            <BlurReveal as="span" delay={0.32} stagger={0.09} blur={16}>
+              {t("statement.headingBottom")}
+            </BlurReveal>
+          </span>
+        </h2>
+
+        <div className="mt-6 max-w-[46ch]">
+          <BlurReveal
+            className="font-body text-base leading-relaxed text-ink/70 md:text-lg"
+            stagger={0.03}
+            blur={8}
+            delay={0.5}
+          >
+            {t("statement.body")}
+          </BlurReveal>
+        </div>
+
+        {/* <div data-vanim className="mt-8">
+          <Button
+            variant="solid"
+            tone="primary"
+            radius="lg"
+            size="lg"
+            href={`/${locale}/apply`}
+            icon={<ArrowUpRight size={18} />}
+          >
+            {tCommon("apply")}
+          </Button>
+        </div> */}
+      </div>
+
+      {/* Mosaic board — cropped cutout tiles + palette blocks */}
+      <div
+        ref={collageRef}
+        role="img"
+        aria-label={t("statement.imageAlt")}
+        className="col-span-12 grid grid-cols-3 lg:col-span-5 lg:col-start-8"
+      >
+        {statementMosaic(3, 3)}
+      </div>
+    </div>
+  );
+
   /* ==================================================================== */
   /* DESKTOP — pinned 5-act chapter                                        */
   /* ==================================================================== */
@@ -581,6 +755,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         <ProgramsParticles
           scene={scene}
           imgRef={photoImgRef}
+          collageRef={collageRef}
           className="absolute inset-0 z-10"
         />
 
@@ -605,6 +780,15 @@ export default function ProgramsSection({ locale }: { locale: string }) {
               style={{ opacity: 0, visibility: "hidden" }}
             />
           </div>
+        </div>
+
+        {/* Statement — the Jafan note, pre-scene (90% white / 10% ink).
+            Dissolves into particles in act A. */}
+        <div
+          ref={statementRef}
+          className="absolute inset-x-0 top-0 z-[25] flex h-[86vh] items-center overflow-hidden px-[6vw] pt-24"
+        >
+          {statementBody}
         </div>
 
         {/* Ink band — 10vh pre-scene horizon → 50vh stage → full ink */}
@@ -700,34 +884,9 @@ export default function ProgramsSection({ locale }: { locale: string }) {
   /* ==================================================================== */
   return (
     <section ref={sectionRef} className="relative bg-white">
-      {/* ---- White intro: kicker + ghost word + photo over the edge ---- */}
-      <div className="relative flex min-h-[58vh] flex-col px-6 pt-28">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden"
-        >
-          <span className="absolute bottom-0 left-0 font-heading text-[24vw] leading-[0.8] font-extrabold tracking-tight whitespace-nowrap text-primary/10 uppercase select-none">
-            {t("title")}
-          </span>
-        </div>
-
-        <p
-          data-vanim
-          className="relative z-10 font-body text-xs font-medium tracking-[0.25em] text-ink/50 uppercase"
-        >
-          {t("kicker")}
-        </p>
-
-        {/* Transparent cutout straddling white → ink (like the truck) */}
-        <Image
-          src="/images/hero-image.png"
-          alt=""
-          aria-hidden="true"
-          width={1344}
-          height={1170}
-          data-vanim
-          className="pointer-events-none absolute bottom-0 left-1/2 z-10 h-[38vh] w-auto -translate-x-1/2 translate-y-[20%] select-none"
-        />
+      {/* ---- Statement — the Jafan note (part of this section) ---- */}
+      <div className="px-6 pt-28 pb-16 lg:px-12">
+        {statementBody}
       </div>
 
       {/* ---- Ink panel: headline, lead, CTA, stacked faculties ---- */}

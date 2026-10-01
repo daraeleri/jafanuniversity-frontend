@@ -9,6 +9,7 @@ import { ArrowUpRight } from "lucide-react";
 import { BlurReveal } from "@/components/ui/BlurReveal";
 import { Button } from "@/components/ui/Buttom";
 import Container from "@/components/container";
+import { mosaicRand } from "@/components/pages/home/mosaic";
 
 /**
  * ImpactSection — the split "pin board" section right after the hero.
@@ -29,12 +30,6 @@ import Container from "@/components/container";
  */
 
 const COUNT_DURATION = 1000; // ms — fast, decisive count-up
-
-/** Mosaic layout inputs — deterministic pseudo-random in [0, 1). */
-function mosaicRand(row: number, col: number) {
-  const x = Math.sin(row * 127.1 + col * 311.7) * 43758.5453;
-  return x - Math.floor(x);
-}
 
 /**
  * Mosaic — the collage of squares painted over the photo (echoes the
