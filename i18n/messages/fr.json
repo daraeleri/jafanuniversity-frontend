@@ -66,17 +66,32 @@
         "body": "Jafan Université est un ministère de la Parole — fondée pour former des lecteurs, des penseurs et des serviteurs qui conduiront l'Église et le monde. Ici, l'Écriture et le savoir se rencontrent sous un même toit : dix facultés, une seule exigence, et une communauté qui connaît votre nom de la première heure de cours jusqu'au diplôme final.",
         "imageAlt": "Diplômée en toge et mortier tenant son diplôme"
       },
-      "cards": {
-        "theology": "L'étude systématique de Dieu, de la doctrine et de la tradition chrétienne.",
-        "divinity": "La formation pastorale enracinée dans l'Écriture, le culte et le service.",
-        "biblicalStudies": "Les langues originales, l'herméneutique et le canon biblique en profondeur.",
-        "ministry": "Un leadership pratique pour les églises, les missions et les communautés.",
-        "pastoralCare": "Écoute, conseil et accompagnement à chaque saison de la vie.",
-        "churchHistory": "Deux millénaires de mouvements, de figures et d'idées.",
-        "ethics": "Le raisonnement moral pour un monde sans cesse en changement.",
-        "philosophy": "La pensée rigoureuse : des classiques au débat contemporain.",
-        "scripture": "La lecture approfondie des textes bibliques dans leur histoire et leur genre.",
-        "liturgical": "Les rites, les temps liturgiques et la musique qui façonnent le culte."
+      "levels": {
+        "certificate": {
+          "name": "Certificat",
+          "duration": "6 mois",
+          "blurb": "Six mois de formation ciblée — cours fondamentaux et pratique pastorale pour bien commencer."
+        },
+        "diploma": {
+          "name": "Diplôme",
+          "duration": "1 an",
+          "blurb": "Une année d'études structurées : Écriture, doctrine et pratique pastorale."
+        },
+        "bachelor": {
+          "name": "Licence",
+          "duration": "2 ans",
+          "blurb": "Deux ans d'approfondissement — cours exigeants, vie communautaire et terrain."
+        },
+        "masters": {
+          "name": "Master",
+          "duration": "2 ans",
+          "blurb": "Études et recherche avancées pour les leaders appelés à enseigner et servir."
+        },
+        "doctorate": {
+          "name": "Doctorat",
+          "duration": "3 ans",
+          "blurb": "Trois ans de recherche originale au service de l'Église et du monde."
+        }
       }
     },
     "impact": {

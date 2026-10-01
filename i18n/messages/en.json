@@ -66,17 +66,32 @@
         "body": "Jafan University is a ministry of the Word — founded to form readers, thinkers, and servants who will lead the church and the world. Here, scripture and scholarship meet under one roof: ten faculties, one standard, and a community that knows your name from the first lecture to the final degree.",
         "imageAlt": "Graduate in cap and gown holding a diploma"
       },
-      "cards": {
-        "theology": "The systematic study of God, doctrine, and the Christian tradition.",
-        "divinity": "Pastoral formation grounded in scripture, worship, and service.",
-        "biblicalStudies": "Original languages, hermeneutics, and the biblical canon in depth.",
-        "ministry": "Practical leadership for churches, missions, and communities.",
-        "pastoralCare": "Counseling, presence, and accompaniment through life's seasons.",
-        "churchHistory": "Two millennia of movements, figures, and ideas.",
-        "ethics": "Moral reasoning for a world that keeps changing.",
-        "philosophy": "Rigorous thought, from the classics to contemporary debate.",
-        "scripture": "Deep reading of the biblical texts in their history and genre.",
-        "liturgical": "The rites, seasons, and music that shape worship."
+      "levels": {
+        "certificate": {
+          "name": "Certificate",
+          "duration": "6 months",
+          "blurb": "A focused six-month foundation — core courses and hands-on practice to begin well."
+        },
+        "diploma": {
+          "name": "Diploma",
+          "duration": "1 year",
+          "blurb": "A year of structured study across scripture, doctrine, and pastoral practice."
+        },
+        "bachelor": {
+          "name": "Bachelor",
+          "duration": "2 years",
+          "blurb": "Two years of depth — rigorous coursework, community life, and field ministry."
+        },
+        "masters": {
+          "name": "Masters",
+          "duration": "2 years",
+          "blurb": "Advanced study and research for leaders called to teach, plant, and serve."
+        },
+        "doctorate": {
+          "name": "Doctorate",
+          "duration": "3 years",
+          "blurb": "Three years of original scholarship in service of the church and the world."
+        }
       }
     },
     "impact": {

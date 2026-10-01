@@ -2,22 +2,23 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowUpRight,
+  Award,
   BookOpen,
   Brain,
-  Church,
   GraduationCap,
-  HeartHandshake,
-  Landmark,
-  Mic,
-  Music4,
-  Scale,
   Scroll,
 } from "lucide-react";
 
@@ -25,9 +26,6 @@ import { Button } from "@/components/ui/Buttom";
 import { BlurReveal } from "@/components/ui/BlurReveal";
 import { useLenis } from "@/components/lenis-provider";
 import { mosaicRand } from "@/components/pages/home/mosaic";
-import ProgramsParticles, {
-  type ProgramsSceneState,
-} from "@/components/pages/home/programs-particles";
 
 /**
  * ProgramsSection — the "Our Programs" chapter, staged like the
@@ -35,34 +33,38 @@ import ProgramsParticles, {
  * note (statement, blur-revealed) — part of THIS section, not a
  * section of its own.
  *
- * DESKTOP (lg+ AND no reduced-motion): one pinned chapter, ~6.8 screens
- * of scroll scrubbed through five acts of a single GSAP timeline:
+ * DESKTOP (lg+ AND no reduced-motion): one pinned chapter, ~5.8
+ * screens of scroll scrubbed through five acts of a single GSAP
+ * timeline:
  *
- *   A · STATEMENT → PARTICLES (90% white / 10% ink) — the pre-scene
- *       shows the Jafan note (two-tone heading, body, a mosaic board of
+ *   A · STATEMENT → INK SQUARE (90% white / 10% ink) — the pre-scene
+ *       shows the Jafan note (two-tone heading, body, mosaic board of
  *       cropped cutout tiles on the right), blur-revealed while the
- *       section scrolls into view. On scroll the note blurs away while the
- *       collage pixelates in place and the dots re-form the graduate
- *       at centre (programs-particles.tsx samples hero-image.png).
- *       A "00" readout sits under the navbar, like the reference's
- *       speedometer before the truck moves.
- *   B · GLIDE — the assembled figure fades into the real <img> while it
- *       glides left of centre; the "00" readout exits.
- *   C · ZOOM-OUT — the ink horizon rises 90vh → 50vh (sine.inOut) while
- *       the whole scene scales to 0.62 around the bottom-left: the
- *       camera pulls back, the figure climbs to stand on the line, the
- *       ghost word brightens and dust fades in across both bands.
- *   D · FILMSTRIP — the ink band carries the horizontal chapter: intro
- *       panel (kicker, two-tone headline, lead, CTA), then one card per
- *       faculty (01–10, containerAnimation reveals), then the closing
- *       panel. Ghost word counter-scrolls, figure drifts, "NN / 10"
- *       readout tracks the centred faculty.
- *   E · EXIT — the ink band rises 50vh → 100vh and swallows the scene:
- *       the page continues on full ink.
+ *       section scrolls into view. On scroll the note blurs away
+ *       while the board's solid-ink tile lifts out of the grid,
+ *       drifts left with a slow quarter-turn and lands exactly on
+ *       top of the ink band (bottom edge flush with the horizon).
+ *   B · BEAT — the square rests on the ink edge; the field is quiet.
+ *   C · ZOOM-OUT — the ink horizon rises 90vh → 50vh (sine.inOut)
+ *       and the silhouette row rides it up; the ink square unfurls
+ *       into the campus silhouette — the ink plate dissolves, the
+ *       figure stays: nothing framed.
+ *   D · FILMSTRIP — the ink band carries the horizontal chapter:
+ *       intro panel (kicker, two-tone headline, lead, CTA), then one
+ *       card per degree level (01–05, containerAnimation reveals),
+ *       then the closing panel. On the white side the remaining five
+ *       silhouette figures rise from behind the ink edge, in order
+ *       (studentOnDesk → peopleTogether → equipped → serve →
+ *       graduation), the last one landing as the scroll runs out.
+ *       Ghost word counter-scrolls, "NN / 05" readout tracks the
+ *       centred level.
+ *   E · EXIT — the ink band rises 50vh → 100vh and swallows the
+ *       scene, strip included: the page continues on full ink.
  *
  * MOBILE / reduced-motion: nothing pins — a vertical stack: the
- * statement (text left, mosaic board right) → ink panel with the
- * two-tone headline, lead, CTA and the faculties as stacked,
+ * statement (text left, mosaic board right) → the static silhouette
+ * row standing on the ink edge → ink panel with the two-tone
+ * headline, lead, CTA and the five levels as stacked,
  * hairline-divided cards. GSAP only does gentle vertical fade-ups.
  *
  * The mode is chosen in a layout effect (SSR renders the vertical
@@ -75,21 +77,16 @@ type Mode = "horizontal" | "vertical";
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-/** Faculties — mirrors the navbar dropdown (same slugs → same routes). */
-const FACULTIES = [
-  { slug: "theology", labelKey: "theology", Icon: BookOpen },
-  { slug: "divinity", labelKey: "divinity", Icon: Church },
-  { slug: "biblicalStudies", labelKey: "biblicalStudies", Icon: Scroll },
-  { slug: "ministry", labelKey: "ministry", Icon: Mic },
-  { slug: "pastoralCare", labelKey: "pastoralCare", Icon: HeartHandshake },
-  { slug: "churchHistory", labelKey: "churchHistory", Icon: Landmark },
-  { slug: "ethics", labelKey: "ethics", Icon: Scale },
-  { slug: "philosophy", labelKey: "philosophy", Icon: Brain },
-  { slug: "scripture", labelKey: "scripture", Icon: GraduationCap },
-  { slug: "liturgical", labelKey: "liturgical", Icon: Music4 },
+/** Degree levels — five stages of formation, one card each. */
+const LEVELS = [
+  { slug: "certificate", Icon: Award },
+  { slug: "diploma", Icon: Scroll },
+  { slug: "bachelor", Icon: GraduationCap },
+  { slug: "masters", Icon: Brain },
+  { slug: "doctorate", Icon: BookOpen },
 ] as const;
 
-type Faculty = (typeof FACULTIES)[number];
+type Level = (typeof LEVELS)[number];
 
 /* Timeline choreography: each act is 1 duration unit except the
    filmstrip (4). Scroll length = TOTAL × 0.72 viewports. */
@@ -104,6 +101,147 @@ const GHOST_SIZE = "26vh";
 const GHOST_FAINT = "rgba(12,24,204,0.04)";
 const GHOST_DIM = "rgba(12,24,204,0.10)";
 const GHOST_BRIGHT = "rgba(12,24,204,0.20)";
+
+/* ---- Silhouette strip — six figures standing on the ink edge ----
+   These PNGs are black silhouettes on transparency. Every figure
+   lives in the SAME frame size as the campus box; inside it the
+   content is trimmed to the pixels it actually paints (cx/cy/cw/ch)
+   and fitted bottom-aligned, so the silhouettes themselves touch the
+   ink line, 2px apart. Order: campus → studentOnDesk →
+   peopleTogether → equipped → serve → graduation. Campus is figure
+   one: it starts as the mosaic board's solid-ink tile and "curves
+   out" of it during the zoom-out; the other five rise from behind
+   the ink band while the filmstrip scrolls. */
+type Silhouette = {
+  src: string;
+  /** Intrinsic canvas (next/image). */
+  w: number;
+  h: number;
+  /** Content box inside the canvas — the pixels that actually paint. */
+  cx: number;
+  cy: number;
+  cw: number;
+  ch: number;
+};
+
+const CAMPUS: Silhouette = {
+  src: "/images/silhouette/campus.png",
+  w: 512,
+  h: 512,
+  cx: 0,
+  cy: 55,
+  cw: 512,
+  ch: 402,
+};
+
+const SILHOUETTES: Silhouette[] = [
+  {
+    src: "/images/silhouette/studentOnDesk.png",
+    w: 2000,
+    h: 2000,
+    cx: 0,
+    cy: 429,
+    cw: 2000,
+    ch: 1571,
+  },
+  {
+    src: "/images/silhouette/peopleTogether.png",
+    w: 1200,
+    h: 1200,
+    cx: 0,
+    cy: 559,
+    cw: 1200,
+    ch: 641,
+  },
+  {
+    src: "/images/silhouette/equipped.png",
+    w: 1536,
+    h: 1024,
+    cx: 204,
+    cy: 80,
+    cw: 1137,
+    ch: 885,
+  },
+  {
+    src: "/images/silhouette/serve.png",
+    w: 1672,
+    h: 941,
+    cx: 51,
+    cy: 35,
+    cw: 1563,
+    ch: 871,
+  },
+  {
+    src: "/images/silhouette/graduation.png",
+    w: 4068,
+    h: 4336,
+    cx: 140,
+    cy: 120,
+    cw: 3677,
+    ch: 4056,
+  },
+];
+
+const STRIP_MARGIN_VW = 6; // matches the page's px-[6vw] rhythm
+const STRIP_GAP = 2; // px between adjacent figures
+const FRAME_VH = 16; // figure height before the width cap
+
+/** Every figure shares the campus frame, so the row's combined
+    aspect is simply six campus boxes. */
+const BOX_ASPECT = CAMPUS.cw / CAMPUS.ch;
+const FRAME_ASPECTS = BOX_ASPECT * (SILHOUETTES.length + 1);
+
+/** Height of one silhouette frame (px): 16vh, capped so the whole
+    row (plus 2px gaps) always fits inside the 6vw margins. */
+const frameH = () =>
+  Math.min(
+    (window.innerHeight * FRAME_VH) / 100,
+    (window.innerWidth * ((100 - 2 * STRIP_MARGIN_VW) / 100) -
+      STRIP_GAP * SILHOUETTES.length) /
+      FRAME_ASPECTS,
+  );
+
+/** Style that trims a silhouette to its content box and fits that
+    content inside the shared campus-sized frame — centred
+    horizontally, bottom-aligned so the figure's feet touch the ink.
+    The image is intentionally larger than its frame: the riser tween
+    slides the WHOLE image (padding included) below the ink edge, so
+    nothing — not even faint pixels in the canvas padding — can peek
+    out while a figure waits hidden. */
+function cropStyle(s: Silhouette): CSSProperties {
+  const sAspect = s.cw / s.ch;
+  const fillW = sAspect >= BOX_ASPECT ? 1 : sAspect / BOX_ASPECT;
+  const fillH = sAspect >= BOX_ASPECT ? BOX_ASPECT / sAspect : 1;
+  return {
+    width: `${(s.w / s.cw) * fillW * 100}%`,
+    height: `${(s.h / s.ch) * fillH * 100}%`,
+    left: `${((1 - fillW) / 2 - (s.cx / s.cw) * fillW) * 100}%`,
+    top: `${((1 - fillH) - (s.cy / s.ch) * fillH) * 100}%`,
+  };
+}
+
+/** Distance from the viewport top to the white/ink horizon (px). */
+const horizonPx = (vh: number) => (window.innerHeight * vh) / 100;
+
+/** Left edge of the strip (px). */
+const stripLeftPx = () => (window.innerWidth * STRIP_MARGIN_VW) / 100;
+
+/**
+ * Layout box of `el` relative to `root`, in offset terms — immune to
+ * transforms, so framer-motion's scale-up on the mosaic can't skew
+ * where the ink square starts its flight.
+ */
+function layoutBox(el: HTMLElement, root: HTMLElement) {
+  let x = 0;
+  let y = 0;
+  let n: HTMLElement | null = el;
+  while (n && n !== root) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+    n = n.offsetParent as HTMLElement | null;
+  }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+}
 
 /* ---- Statement mosaic — the same DNA as the Impact pin-board ----
    Perfect squares driven by the shared mosaicRand hash: cropped photo
@@ -153,19 +291,27 @@ function statementTiles(cols: number, rows: number): StatementTile[] {
   return cells;
 }
 
+/* The board's solid-ink tile — the traveler that flies to the ink
+   band and becomes the campus frame. Deterministic (same hash), so
+   the render and the choreography always agree on which cell it is. */
+const INK_TILE_INDEX = statementTiles(3, 3).findIndex(
+  (t) => t.kind === "block" && t.cls === "bg-ink",
+);
+
 export default function ProgramsSection({ locale }: { locale: string }) {
   const t = useTranslations("home.programs");
-  const tNav = useTranslations("common.navbarDropdown");
   const tCommon = useTranslations("common");
 
   const sectionRef = useRef<HTMLElement>(null);
   const statementRef = useRef<HTMLDivElement>(null);
   const collageRef = useRef<HTMLDivElement>(null);
-  const sceneGroupRef = useRef<HTMLDivElement>(null);
+  const inkCellRef = useRef<HTMLDivElement>(null);
+  const travelerRef = useRef<HTMLDivElement>(null);
+  const travelerBgRef = useRef<HTMLDivElement>(null);
+  const campusImgRef = useRef<HTMLImageElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
   const ghostLayerRef = useRef<HTMLDivElement>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
-  const photoWrapRef = useRef<HTMLDivElement>(null);
-  const photoImgRef = useRef<HTMLImageElement>(null);
   const inkBandRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
@@ -173,16 +319,6 @@ export default function ProgramsSection({ locale }: { locale: string }) {
   const assemblyReadoutRef = useRef<HTMLSpanElement>(null);
   const counterWrapRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLSpanElement>(null);
-  const readoutWrapRef = useRef<HTMLDivElement>(null);
-
-  /** Shared mutable scene state — tweened by GSAP, read by the canvas. */
-  const scene = useRef<ProgramsSceneState>({
-    assembly: 0,
-    particleAlpha: 0,
-    horizon: 0,
-    trackX: 0,
-    dust: 0,
-  });
 
   const [mode, setMode] = useState<Mode>("vertical");
   const lenis = useLenis();
@@ -206,48 +342,69 @@ export default function ProgramsSection({ locale }: { locale: string }) {
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
+      const section = sectionRef.current;
       const statement = statementRef.current;
+      const inkCell = inkCellRef.current;
+      const traveler = travelerRef.current;
+      const travelerBg = travelerBgRef.current;
+      const campusImg = campusImgRef.current;
+      const strip = stripRef.current;
       const track = trackRef.current;
       const ghost = ghostRef.current;
       const ghostLayer = ghostLayerRef.current;
-      const group = sceneGroupRef.current;
-      const photoWrap = photoWrapRef.current;
-      const photoImg = photoImgRef.current;
       const band = inkBandRef.current;
       const intro = introRef.current;
       const firstCard = firstCardRef.current;
       const readout = assemblyReadoutRef.current;
       const counterWrap = counterWrapRef.current;
-      const readoutWrap = readoutWrapRef.current;
       if (
+        !section ||
         !statement ||
+        !inkCell ||
+        !traveler ||
+        !travelerBg ||
+        !campusImg ||
+        !strip ||
         !track ||
         !ghost ||
         !ghostLayer ||
-        !group ||
-        !photoWrap ||
-        !photoImg ||
         !band ||
         !intro ||
         !firstCard ||
         !readout ||
-        !counterWrap ||
-        !readoutWrap
+        !counterWrap
       )
         return;
-
-      // Reset the shared scene state for a fresh run-through.
-      scene.current.assembly = 0;
-      scene.current.particleAlpha = 0;
-      scene.current.trackX = 0;
-      scene.current.dust = 0;
-      scene.current.horizon = (window.innerHeight * WHITE_VH) / 100;
 
       // Distance the filmstrip must travel: its full width minus one screen.
       const distance = () => Math.max(1, track.scrollWidth - window.innerWidth);
       // The ghost word counter-scrolls slower (parallax).
       const ghostDistance = () =>
         Math.max(0, ghost.scrollWidth - window.innerWidth * 0.5);
+
+      // The mosaic's ink tile, in section coordinates (layoutBox).
+      const tileBox = () => layoutBox(inkCell, section);
+
+      /* Strip starting state: figures stand on the pre-scene horizon
+         (bottom = the ink band's top edge); the risers hang below
+         the edge — clipped by their own frame — until act D lifts
+         them. Height is JS-driven (frameH) so the row always fits. */
+      gsap.set(strip, { visibility: "visible", height: () => frameH() });
+      gsap.set(gsap.utils.toArray<HTMLElement>("[data-rise]", strip), {
+        yPercent: 100,
+      });
+      /* The traveler IS the mosaic's ink square from the first frame:
+         parked exactly on its (now empty) grid cell, it lifts out in
+         act A. The campus photo counter-turns the square's slow
+         quarter-turn, so the figure reads upright while it rotates. */
+      gsap.set(traveler, {
+        autoAlpha: 1,
+        left: () => tileBox().x,
+        top: () => tileBox().y,
+        width: () => tileBox().w,
+        height: () => tileBox().h,
+      });
+      gsap.set(campusImg, { rotation: 90, opacity: 0 });
 
       const tl = gsap.timeline({
         scrollTrigger: {
@@ -266,16 +423,15 @@ export default function ProgramsSection({ locale }: { locale: string }) {
               1,
               Math.max(0, (self.progress - dStart) / (D_LEN / TOTAL)),
             );
-            scene.current.trackX = -distance() * dProg;
 
-            // "NN / 10 — kicker" readout: which faculty is centred now.
+            // "NN / 05 — kicker" readout: which level is centred now.
             if (progressRef.current && firstCard.offsetWidth > 0) {
               const centre = distance() * dProg + window.innerWidth / 2;
               const idx = Math.floor(
                 (centre - intro.offsetWidth) / firstCard.offsetWidth,
               );
               const clamped = Math.min(
-                FACULTIES.length,
+                LEVELS.length,
                 Math.max(1, idx + 1),
               );
               progressRef.current.textContent = String(clamped).padStart(2, "0");
@@ -283,6 +439,9 @@ export default function ProgramsSection({ locale }: { locale: string }) {
           },
         },
       });
+
+      // Keep the strip glued to the horizon across every refresh.
+      tl.set(strip, { height: () => frameH() }, 0);
 
       /* ---------- STATEMENT — pre-pin fade-ups ----------
          The note's text reveals itself with BlurReveal (framer-motion)
@@ -300,10 +459,12 @@ export default function ProgramsSection({ locale }: { locale: string }) {
           });
         });
 
-      /* ---------- ACT A — the note turns into particles ----------
-         The statement blurs out of focus while its collage pixelates
-         in place (particleAlpha fades the dots in over the same rect),
-         then the dots leave and lock onto the graduate. */
+      /* ---------- ACT A — the note blurs out, the ink tile flies ----------
+         The statement (text + mosaic photos) dissolves while the
+         board's solid-ink tile lifts out of the grid, drifts left
+         with a slow quarter-turn, and lands exactly on top of the
+         ink band — bottom edge flush with the 90vh horizon, left
+         edge aligned with the strip's first frame. */
       tl.fromTo(
         statement,
         { filter: "blur(0px)", y: 0, autoAlpha: 1 },
@@ -317,35 +478,34 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         },
         ACT.A + 0.05,
       );
-      tl.to(
-        scene.current,
-        { particleAlpha: 1, duration: 0.35, ease: "power1.out" },
-        ACT.A + 0.08,
+      tl.fromTo(
+        traveler,
+        {
+          autoAlpha: 1,
+          rotation: 0,
+          left: () => tileBox().x,
+          top: () => tileBox().y,
+          width: () => tileBox().w,
+          height: () => tileBox().h,
+        },
+        {
+          rotation: -90,
+          left: stripLeftPx(),
+          top: () => horizonPx(WHITE_VH) - tileBox().h,
+          duration: 0.85,
+          ease: "sine.inOut",
+          immediateRender: false,
+        },
+        ACT.A + 0.05,
       );
       tl.fromTo(
-        scene.current,
-        { assembly: 0 },
-        { assembly: 1, duration: 0.95, ease: "power1.inOut" },
-        ACT.A + 0.1,
-      ).fromTo(
         readout,
         { y: 10, autoAlpha: 0 },
         { y: 0, autoAlpha: 1, duration: 0.3, ease: "power2.out" },
         ACT.A + 0.05,
       );
 
-      /* ---------- ACT B — crossfade + glide into place ---------- */
-      tl.to(photoWrap, {
-        x: () => -window.innerWidth * 0.22,
-        duration: 0.9,
-        ease: "power1.inOut",
-      }, ACT.B);
-      tl.to(photoImg, { autoAlpha: 1, duration: 0.5, ease: "none" }, ACT.B + 0.25);
-      tl.to(
-        scene.current,
-        { particleAlpha: 0, duration: 0.5, ease: "power1.inOut" },
-        ACT.B + 0.25,
-      );
+      /* ---------- ACT B — a beat: the square rests on the ink edge ---------- */
       tl.to(readout, {
         y: -12,
         autoAlpha: 0,
@@ -353,7 +513,12 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         ease: "power2.in",
       }, ACT.B + 0.65);
 
-      /* ---------- ACT C — the zoom-out (90/10 → 50/50) ---------- */
+      /* ---------- ACT C — the zoom-out (90/10 → 50/50) ----------
+         The horizon rises and the strip rides it up; the ink square
+         unfurls into the campus frame — same easing on both, so the
+         square lands exactly inside the strip's first frame at every
+         scroll position. The photo counter-rotates as the frame
+         straightens: it stays upright while the aperture turns. */
       tl.to(band, {
         height: `${HORIZON_VH}vh`,
         duration: 1,
@@ -369,39 +534,42 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         duration: 1,
         ease: "none",
       }, ACT.C);
-      tl.to(group, {
-        scale: 0.62,
-        transformOrigin: "14% 100%",
+      tl.to(strip, {
+        bottom: `${100 - HORIZON_VH}vh`,
         duration: 1,
         ease: "sine.inOut",
       }, ACT.C);
-      // The figure climbs as the camera pulls back, to stand on the line.
-      tl.fromTo(
-        photoWrap,
-        { y: 0 },
-        {
-          y: () => -window.innerHeight * 0.61,
-          duration: 1,
-          ease: "sine.inOut",
-          immediateRender: false,
-        },
-        ACT.C,
+      tl.to(traveler, {
+        rotation: 0,
+        left: stripLeftPx(),
+        top: () => horizonPx(HORIZON_VH) - frameH(),
+        width: () => frameH() * (CAMPUS.cw / CAMPUS.ch),
+        height: () => frameH(),
+        duration: 1,
+        ease: "sine.inOut",
+      }, ACT.C);
+      tl.to(campusImg, { rotation: 0, duration: 1, ease: "sine.inOut" }, ACT.C);
+      // The square dissolves into the silhouette: the ink plate fades
+      // out while the figure fades in — no frame at the end.
+      tl.to(
+        travelerBg,
+        { opacity: 0, duration: 0.5, ease: "none" },
+        ACT.C + 0.15,
       );
-      // Un-hide the ghost word + readout only NOW — the pre-scene stays
-      // quiet (white + dust only), the chapter announces itself on zoom.
+      tl.fromTo(
+        campusImg,
+        { opacity: 0 },
+        { opacity: 1, duration: 0.5, ease: "none", immediateRender: false },
+        ACT.C + 0.15,
+      );
+      // Un-hide the ghost word only NOW — the pre-scene stays quiet
+      // (white only), the chapter announces itself on zoom.
       tl.fromTo(
         ghostLayer,
         { autoAlpha: 0 },
         { autoAlpha: 1, duration: 0.45, ease: "none" },
         ACT.C + 0.3,
       );
-      tl.fromTo(
-        readoutWrap,
-        { autoAlpha: 0 },
-        { autoAlpha: 1, duration: 0.3, ease: "none" },
-        ACT.C + 0.45,
-      );
-      tl.to(scene.current, { dust: 0.5, duration: 1, ease: "none" }, ACT.C);
 
       /* ---------- ACT D — the horizontal filmstrip ---------- */
       // Hidden through the pre-scene; the intro panel is the first thing
@@ -419,11 +587,6 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         ease: "none",
         duration: D_LEN,
       }, ACT.D);
-      tl.to(
-        photoWrap,
-        { x: () => -window.innerWidth * 0.3, ease: "none", duration: D_LEN },
-        ACT.D,
-      );
       tl.fromTo(
         counterWrap,
         { autoAlpha: 0 },
@@ -445,6 +608,21 @@ export default function ProgramsSection({ locale }: { locale: string }) {
           immediateRender: false,
         },
         ACT.D + 0.05,
+      );
+
+      /* Silhouette frames — rise from behind the ink edge, 2px apart,
+         in order, spread across the whole filmstrip scroll: the last
+         one lands just before the section's exit. */
+      tl.fromTo(
+        gsap.utils.toArray<HTMLElement>("[data-rise]", strip),
+        { yPercent: 100 },
+        {
+          yPercent: 0,
+          duration: 0.6,
+          ease: "expo.out",
+          stagger: 0.7,
+        },
+        ACT.D + 0.45,
       );
 
       // Cards + closing panel un-blur as they arrive (container-aware),
@@ -481,7 +659,6 @@ export default function ProgramsSection({ locale }: { locale: string }) {
       }, ACT.E);
       tl.to(ghost, { color: GHOST_BRIGHT, duration: 1, ease: "none" }, ACT.E);
       tl.to(counterWrap, { autoAlpha: 0, duration: 0.3 }, ACT.E + 0.1);
-      tl.to(scene.current, { dust: 0, duration: 0.6 }, ACT.E + 0.2);
     }, sectionRef);
 
     // Widths change once images/fonts settle — recalculate the pin.
@@ -527,10 +704,12 @@ export default function ProgramsSection({ locale }: { locale: string }) {
     return () => ctx.revert();
   }, [mode]);
 
-  /** Shared card innards — number, square chip, title, one-liner.
-      `blur` (vertical stack) reveals the text with the project's
-      word-by-word BlurReveal; desktop cards blur in via data-cardpart. */
-  const cardBody = (f: Faculty, i: number, blur = false) => (
+  /** Shared card innards — number, icon chip, name, duration pill,
+      one-liner. No hover states: the cards read as chapters, not
+      buttons. `blur` (vertical stack) reveals the text with the
+      project's word-by-word BlurReveal; desktop cards blur in via
+      data-cardpart. */
+  const cardBody = (lv: Level, i: number, blur = false) => (
     <>
       <span
         data-cardpart
@@ -540,9 +719,9 @@ export default function ProgramsSection({ locale }: { locale: string }) {
       </span>
       <span
         data-cardpart
-        className="grid aspect-square w-14 shrink-0 place-items-center border border-white/25 text-white/70 transition-colors duration-300 group-hover:border-primary group-hover:bg-primary group-hover:text-white"
+        className="grid aspect-square w-14 shrink-0 place-items-center border border-white/25 text-white/70"
       >
-        <f.Icon size={22} strokeWidth={1.5} />
+        <lv.Icon size={22} strokeWidth={1.5} />
       </span>
       {blur ? (
         <BlurReveal
@@ -550,29 +729,35 @@ export default function ProgramsSection({ locale }: { locale: string }) {
           className="font-heading text-2xl leading-tight font-bold uppercase text-white"
           stagger={0.05}
         >
-          {tNav(f.labelKey)}
+          {t(`levels.${lv.slug}.name`)}
         </BlurReveal>
       ) : (
         <h3
           data-cardpart
           className="font-heading text-2xl leading-tight font-bold uppercase text-white"
         >
-          {tNav(f.labelKey)}
+          {t(`levels.${lv.slug}.name`)}
         </h3>
       )}
+      <span
+        data-cardpart
+        className="self-start bg-primary px-2.5 py-1 font-body text-[10px] font-medium tracking-[0.22em] text-white uppercase"
+      >
+        {t(`levels.${lv.slug}.duration`)}
+      </span>
       {blur ? (
         <BlurReveal
           className="font-body max-w-[34ch] text-sm leading-relaxed text-white/55"
           stagger={0.02}
         >
-          {t(`cards.${f.slug}`)}
+          {t(`levels.${lv.slug}.blurb`)}
         </BlurReveal>
       ) : (
         <p
           data-cardpart
           className="font-body max-w-[34ch] text-sm leading-relaxed text-white/55"
         >
-          {t(`cards.${f.slug}`)}
+          {t(`levels.${lv.slug}.blurb`)}
         </p>
       )}
     </>
@@ -603,11 +788,14 @@ export default function ProgramsSection({ locale }: { locale: string }) {
   );
 
   /* Mosaic board renderer — tiles reveal with the Impact mosaic's
-      scale-up stagger (skipped under reduced motion). */
+     scale-up stagger (skipped under reduced motion). The solid-ink
+     tile carries a ref and renders EMPTY in horizontal mode: the
+     traveler (parked on the same cell) is the square you see. */
   const statementMosaic = (cols: number, rows: number) =>
     statementTiles(cols, rows).map((tile, i) => (
       <motion.div
         key={`statement-${i}`}
+        ref={i === INK_TILE_INDEX ? inkCellRef : undefined}
         initial={reduceMotion ? false : { opacity: 0, scale: 0.8 }}
         whileInView={{ opacity: 1, scale: 1 }}
         viewport={{ once: true, margin: "-8% 0px" }}
@@ -617,7 +805,11 @@ export default function ProgramsSection({ locale }: { locale: string }) {
           ease: [0.16, 1, 0.3, 1],
         }}
         className={`relative aspect-square overflow-hidden ${
-          tile.kind === "block" ? tile.cls : "bg-primary/[0.06]"
+          tile.kind === "block"
+            ? i === INK_TILE_INDEX && mode === "horizontal"
+              ? "" // the traveler, parked on this cell, is the square
+              : tile.cls
+            : "bg-primary/[0.06]"
         }`}
       >
         {tile.kind === "photo" ? (
@@ -641,8 +833,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
   /* ---- Statement body — the Jafan note, shared by the desktop
           pre-scene and the vertical stack. Left: kicker, two-tone
           heading, body, CTA. Right: a mosaic board of cropped cutout
-          tiles + palette blocks (Impact pin-board DNA) — on desktop
-          it is also the particle layer's starting rect (collageRef). ---- */
+          tiles + palette blocks (Impact pin-board DNA). ---- */
   const statementBody = (
     <div className="grid w-full grid-cols-12 items-center gap-6 lg:gap-10">
       <div className="col-span-12 lg:col-span-6">
@@ -676,19 +867,6 @@ export default function ProgramsSection({ locale }: { locale: string }) {
             {t("statement.body")}
           </BlurReveal>
         </div>
-
-        {/* <div data-vanim className="mt-8">
-          <Button
-            variant="solid"
-            tone="primary"
-            radius="lg"
-            size="lg"
-            href={`/${locale}/apply`}
-            icon={<ArrowUpRight size={18} />}
-          >
-            {tCommon("apply")}
-          </Button>
-        </div> */}
       </div>
 
       {/* Mosaic board — cropped cutout tiles + palette blocks */}
@@ -712,14 +890,16 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         ref={sectionRef}
         className="relative h-screen overflow-hidden bg-white"
       >
-        {/* Readout — hidden until the zoom-out (act C). "00" during the
-            pre-scene, "NN / 10" once the strip runs. */}
+        {/* Readout — "00" fades in with act A (the pre-scene
+            speedometer), "NN / 05" takes over once the strip runs. */}
         <div
-          ref={readoutWrapRef}
           className="absolute top-28 left-6 z-40 font-body text-[11px] tracking-[0.3em] text-ink/45 uppercase lg:left-10"
-          style={{ visibility: "hidden" }}
         >
-          <span ref={assemblyReadoutRef} className="inline-block will-change-transform">
+          <span
+            ref={assemblyReadoutRef}
+            className="inline-block will-change-transform"
+            style={{ opacity: 0 }}
+          >
             00
           </span>
           <div
@@ -729,7 +909,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
             <span ref={progressRef}>01</span>
             <span>
               {" / "}
-              {String(FACULTIES.length).padStart(2, "0")} — {t("kicker")}
+              {String(LEVELS.length).padStart(2, "0")} — {t("title")}
             </span>
           </div>
         </div>
@@ -751,44 +931,81 @@ export default function ProgramsSection({ locale }: { locale: string }) {
           </div>
         </div>
 
-        {/* Particle canvas — assembly + dust (draws over the ghost) */}
-        <ProgramsParticles
-          scene={scene}
-          imgRef={photoImgRef}
-          collageRef={collageRef}
-          className="absolute inset-0 z-10"
-        />
-
-        {/* The graduate — assembled from particles, then the real cutout */}
-        <div
-          ref={sceneGroupRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-20 will-change-transform"
-        >
-          <div
-            ref={photoWrapRef}
-            className="absolute inset-x-0 flex justify-center will-change-transform"
-            style={{ top: "36vh" }}
-          >
-            <Image
-              ref={photoImgRef}
-              src="/images/hero-image.png"
-              alt={t("imageAlt")}
-              width={1344}
-              height={1170}
-              className="h-[54vh] w-auto select-none"
-              style={{ opacity: 0, visibility: "hidden" }}
-            />
-          </div>
-        </div>
-
         {/* Statement — the Jafan note, pre-scene (90% white / 10% ink).
-            Dissolves into particles in act A. */}
+            Blurs away in act A; its solid-ink tile flies out as the
+            traveler below. */}
         <div
           ref={statementRef}
           className="absolute inset-x-0 top-0 z-[25] flex h-[86vh] items-center overflow-hidden px-[6vw] pt-24"
         >
           {statementBody}
+        </div>
+
+        {/* The ink square — parked on the mosaic's ink tile from the
+            first frame (the tile itself renders empty in this mode),
+            lifted out in act A with a slow quarter-turn onto the ink
+            edge, then unfurled in act C: the ink plate dissolves and
+            the campus silhouette stands on the line, no frame left. */}
+        <div
+          ref={travelerRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute z-[26] overflow-hidden will-change-transform"
+        >
+          <div ref={travelerBgRef} className="absolute inset-0 bg-ink" />
+          <Image
+            ref={campusImgRef}
+            src={CAMPUS.src}
+            alt=""
+            aria-hidden="true"
+            width={CAMPUS.w}
+            height={CAMPUS.h}
+            className="absolute max-w-none select-none"
+            style={{ ...cropStyle(CAMPUS), opacity: 0 }}
+          />
+        </div>
+
+        {/* Silhouette row — six figures standing on the ink edge,
+            2px apart, no frames: each image is trimmed to its own
+            content, so the silhouettes themselves touch the line.
+            The first slot is empty — the traveler (campus) lands
+            there in act C; the rest rise from behind the band in
+            act D, and the band swallows the row in act E. */}
+        <div
+          ref={stripRef}
+          aria-hidden="true"
+          className="absolute z-[15] flex items-end gap-[2px]"
+          style={{
+            left: `${STRIP_MARGIN_VW}vw`,
+            bottom: `${100 - WHITE_VH}vh`,
+            visibility: "hidden",
+          }}
+        >
+          {/* Figure one — the traveler's landing slot (campus). */}
+          <div
+            className="h-full shrink-0"
+            style={{ aspectRatio: `${CAMPUS.cw} / ${CAMPUS.ch}` }}
+          />
+          {SILHOUETTES.map((s) => (
+            <div
+              key={s.src}
+              className="relative h-full shrink-0 overflow-hidden"
+              style={{ aspectRatio: `${CAMPUS.cw} / ${CAMPUS.ch}` }}
+            >
+              {/* data-rise rides the IMAGE (not a wrapper): yPercent is
+                  then a fraction of the image's own height, so the
+                  whole canvas — padding included — clears the ink. */}
+              <Image
+                data-rise
+                src={s.src}
+                alt=""
+                aria-hidden="true"
+                width={s.w}
+                height={s.h}
+                className="absolute max-w-none select-none"
+                style={cropStyle(s)}
+              />
+            </div>
+          ))}
         </div>
 
         {/* Ink band — 10vh pre-scene horizon → 50vh stage → full ink */}
@@ -800,7 +1017,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         >
           <div className="absolute inset-x-0 top-0 h-px bg-white/10" />
 
-          {/* Filmstrip — intro panel → faculties → closing panel */}
+          {/* Filmstrip — intro panel → degree levels → closing panel */}
           <div
             ref={trackRef}
             className="absolute top-0 left-0 flex h-full w-max items-stretch will-change-transform"
@@ -847,16 +1064,16 @@ export default function ProgramsSection({ locale }: { locale: string }) {
               </div>
             </div>
 
-            {/* ---- One card per faculty ---- */}
-            {FACULTIES.map((f, i) => (
+            {/* ---- One card per degree level ---- */}
+            {LEVELS.map((lv, i) => (
               <Link
-                key={f.slug}
+                key={lv.slug}
                 ref={i === 0 ? firstCardRef : undefined}
-                href={`/${locale}/programs/${f.slug}`}
+                href={`/${locale}/programs/${lv.slug}`}
                 data-chapter-reveal
-                className="group relative flex h-full w-[26vw] min-w-[300px] shrink-0 flex-col justify-center gap-5 border-l border-white/15 px-8 transition-colors duration-300 hover:bg-white/[0.04] focus-visible:bg-white/[0.04]"
+                className="relative flex h-full w-[30vw] min-w-[320px] shrink-0 flex-col justify-center gap-5 border-l border-white/15 px-8"
               >
-                {cardBody(f, i)}
+                {cardBody(lv, i)}
               </Link>
             ))}
 
@@ -889,7 +1106,32 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         {statementBody}
       </div>
 
-      {/* ---- Ink panel: headline, lead, CTA, stacked faculties ---- */}
+      {/* ---- Silhouette row — static, feet exactly on the ink edge ---- */}
+      <div
+        data-vanim
+        aria-hidden="true"
+        className="flex flex-wrap items-end gap-[2px] px-6 lg:px-12"
+      >
+        {[CAMPUS, ...SILHOUETTES].map((s) => (
+          <div
+            key={s.src}
+            className="relative h-[8vh] shrink-0 overflow-hidden"
+            style={{ aspectRatio: `${CAMPUS.cw} / ${CAMPUS.ch}` }}
+          >
+            <Image
+              src={s.src}
+              alt=""
+              aria-hidden="true"
+              width={s.w}
+              height={s.h}
+              className="absolute max-w-none select-none"
+              style={cropStyle(s)}
+            />
+          </div>
+        ))}
+      </div>
+
+      {/* ---- Ink panel: headline, lead, CTA, stacked levels ---- */}
       <div
         className="relative z-0 bg-ink px-6 pt-24 pb-20"
         data-navbar="black"
@@ -936,14 +1178,14 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         </div>
 
         <div className="mt-14 flex flex-col">
-          {FACULTIES.map((f, i) => (
+          {LEVELS.map((lv, i) => (
             <Link
-              key={f.slug}
+              key={lv.slug}
               data-vanim
-              href={`/${locale}/programs/${f.slug}`}
-              className="group flex flex-col gap-4 border-t border-white/15 py-8 transition-colors duration-300 hover:bg-white/[0.03]"
+              href={`/${locale}/programs/${lv.slug}`}
+              className="flex flex-col gap-4 border-t border-white/15 py-8"
             >
-              {cardBody(f, i, true)}
+              {cardBody(lv, i, true)}
             </Link>
           ))}
         </div>
