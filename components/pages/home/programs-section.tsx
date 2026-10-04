@@ -33,8 +33,8 @@ import { mosaicRand } from "@/components/pages/home/mosaic";
  * note (statement, blur-revealed) — part of THIS section, not a
  * section of its own.
  *
- * DESKTOP (lg+ AND no reduced-motion): one pinned chapter, ~5.8
- * screens of scroll scrubbed through five acts of a single GSAP
+ * DESKTOP (lg+ AND no reduced-motion): one pinned chapter, ~6
+ * screens of scroll scrubbed through six acts of a single GSAP
  * timeline:
  *
  *   A · STATEMENT → INK SQUARE (90% white / 10% ink) — the pre-scene
@@ -44,7 +44,8 @@ import { mosaicRand } from "@/components/pages/home/mosaic";
  *       while the board's solid-ink tile lifts out of the grid,
  *       drifts left with a slow quarter-turn and lands exactly on
  *       top of the ink band (bottom edge flush with the horizon).
- *   B · BEAT — the square rests on the ink edge; the field is quiet.
+ *   B · BEAT — the square rests on the ink edge; the field is quiet
+ *       (a half beat only — the unfurl into the campus begins right after).
  *   C · ZOOM-OUT — the ink horizon rises 90vh → 50vh (sine.inOut)
  *       and the silhouette row rides it up; the ink square unfurls
  *       into the campus silhouette — the ink plate dissolves, the
@@ -59,7 +60,12 @@ import { mosaicRand } from "@/components/pages/home/mosaic";
  *       Ghost word counter-scrolls, "NN / 05" readout tracks the
  *       centred level.
  *   E · EXIT — the ink band rises 50vh → 100vh and swallows the
- *       scene, strip included: the page continues on full ink.
+ *       scene; the filmstrip fades with it — the program is gone.
+ *   F · THE BANGLE — the ink recedes to a thin stripe centred on
+ *       the page: a black bangle floating in full white. The
+ *       silhouette figures ride the band's top edge down and end
+ *       standing on it, feet on the line; the ghost word dissolves
+ *       on the way.
  *
  * MOBILE / reduced-motion: nothing pins — a vertical stack: the
  * statement (text left, mosaic board right) → the static silhouette
@@ -88,15 +94,17 @@ const LEVELS = [
 
 type Level = (typeof LEVELS)[number];
 
-/* Timeline choreography: each act is 1 duration unit except the
-   filmstrip (4). Scroll length = TOTAL × 0.72 viewports. */
-const ACT = { A: 0, B: 1, C: 2, D: 3, E: 7 } as const;
+/* Timeline choreography: each act is 1 duration unit except the beat
+   (0.5) and the filmstrip (4). Scroll length = TOTAL × 0.72 viewports. */
+const ACT = { A: 0, B: 0.5, C: 1.5, D: 2.5, E: 6.5, F: 7.5 } as const;
 const D_LEN = 4;
-const TOTAL = 8; // A(1) + B(1) + C(1) + D(4) + E(1)
+const TOTAL = 8.5; // A(1) + B(0.5) + C(1) + D(4) + E(1) + F(1)
 const SCROLL_PER_ACT = 0.72; // viewports of scroll per duration unit
 
 const WHITE_VH = 90; // pre-scene: white band height (ink takes the rest)
 const HORIZON_VH = 50; // after the zoom-out
+const BANGLE_VH = 10; // the exit stripe — a thin band, mid-page
+const BANGLE_BOTTOM_VH = (100 - BANGLE_VH) / 2; // vertically centred
 const GHOST_SIZE = "26vh";
 const GHOST_FAINT = "rgba(12,24,204,0.04)";
 const GHOST_DIM = "rgba(12,24,204,0.10)";
@@ -107,7 +115,7 @@ const GHOST_BRIGHT = "rgba(12,24,204,0.20)";
    lives in the SAME frame size as the campus box; inside it the
    content is trimmed to the pixels it actually paints (cx/cy/cw/ch)
    and fitted bottom-aligned, so the silhouettes themselves touch the
-   ink line, 2px apart. Order: campus → studentOnDesk →
+   ink line, 12px apart. Order: campus → studentOnDesk →
    peopleTogether → equipped → serve → graduation. Campus is figure
    one: it starts as the mosaic board's solid-ink tile and "curves
    out" of it during the zoom-out; the other five rise from behind
@@ -137,86 +145,97 @@ const CAMPUS: Silhouette = {
 const SILHOUETTES: Silhouette[] = [
   {
     src: "/images/silhouette/studentOnDesk.png",
-    w: 2000,
-    h: 2000,
+    w: 512,
+    h: 512,
     cx: 0,
-    cy: 429,
-    cw: 2000,
-    ch: 1571,
+    cy: 0,
+    cw: 512,
+    ch: 350,
   },
   {
     src: "/images/silhouette/peopleTogether.png",
-    w: 1200,
-    h: 1200,
+    w: 512,
+    h: 512,
     cx: 0,
-    cy: 559,
-    cw: 1200,
-    ch: 641,
+    cy: 55,
+    cw: 512,
+    ch: 350,
   },
   {
     src: "/images/silhouette/equipped.png",
-    w: 1536,
-    h: 1024,
-    cx: 204,
-    cy: 80,
-    cw: 1137,
-    ch: 885,
+    w: 512,
+    h: 512,
+    cx: 0,
+    cy: 0,
+    cw: 512,
+    ch: 402,
   },
   {
     src: "/images/silhouette/serve.png",
-    w: 1672,
-    h: 941,
-    cx: 51,
-    cy: 35,
-    cw: 1563,
-    ch: 871,
+    w: 512,
+    h: 512,
+    cx: 0,
+    cy: 0,
+    cw: 512,
+    ch: 402,
   },
   {
     src: "/images/silhouette/graduation.png",
-    w: 4068,
-    h: 4336,
-    cx: 140,
-    cy: 120,
-    cw: 3677,
-    ch: 4056,
+    w: 512,
+    h: 512,
+    cx: 0,
+    cy: 55,
+    cw: 512,
+    ch: 402,
   },
 ];
 
 const STRIP_MARGIN_VW = 6; // matches the page's px-[6vw] rhythm
-const STRIP_GAP = 2; // px between adjacent figures
+const STRIP_GAP = 12; // px between adjacent figures
 const FRAME_VH = 16; // figure height before the width cap
 
-/** Every figure shares the campus frame, so the row's combined
-    aspect is simply six campus boxes. */
-const BOX_ASPECT = CAMPUS.cw / CAMPUS.ch;
-const FRAME_ASPECTS = BOX_ASPECT * (SILHOUETTES.length + 1);
+/** Aspect ratio of a figure's painted content (width / height). */
+const contentAspect = (s: Silhouette) => s.cw / s.ch;
 
-/** Height of one silhouette frame (px): 16vh, capped so the whole
-    row (plus 2px gaps) always fits inside the 6vw margins. */
+/** Aspect ratio of the campus — figure one, and the traveler's box. */
+const CAMPUS_ASPECT = CAMPUS.cw / CAMPUS.ch;
+
+/** Combined aspect of the whole row: the campus slot, then every
+    figure — each slot cut to its OWN content aspect so no figure is
+    ever cropped at the sides. */
+const ROW_ASPECT = SILHOUETTES.reduce(
+  (sum, s) => sum + contentAspect(s),
+  CAMPUS_ASPECT,
+);
+
+/** Height of one silhouette slot (px): 16vh, capped so the whole
+    row (plus its gaps) always fits inside the 6vw margins. */
 const frameH = () =>
   Math.min(
     (window.innerHeight * FRAME_VH) / 100,
     (window.innerWidth * ((100 - 2 * STRIP_MARGIN_VW) / 100) -
       STRIP_GAP * SILHOUETTES.length) /
-      FRAME_ASPECTS,
+      ROW_ASPECT,
   );
 
-/** Style that trims a silhouette to its content box and fits that
-    content inside the shared campus-sized frame — centred
-    horizontally, bottom-aligned so the figure's feet touch the ink.
-    The image is intentionally larger than its frame: the riser tween
-    slides the WHOLE image (padding included) below the ink edge, so
-    nothing — not even faint pixels in the canvas padding — can peek
-    out while a figure waits hidden. */
+/** Style that scales a silhouette so its painted content FILLS its
+    slot exactly. Each slot already carries the content's own aspect
+    (see the row markup), so the figure keeps its true proportions —
+    feet on the ink, no side cropping. All percentages are therefore
+    measured against the cropped content box (cw × ch); the padded
+    canvas merely overhangs it. The rendered image is at least as
+    tall as the slot, so the riser tween can slide the WHOLE image
+    (padding included) below the ink edge — nothing, not even faint
+    pixels in the canvas padding, can peek out while a figure waits
+    hidden. */
 function cropStyle(s: Silhouette): CSSProperties {
-  const sAspect = s.cw / s.ch;
-  const fillW = sAspect >= BOX_ASPECT ? 1 : sAspect / BOX_ASPECT;
-  const fillH = sAspect >= BOX_ASPECT ? BOX_ASPECT / sAspect : 1;
   return {
-    width: `${(s.w / s.cw) * fillW * 100}%`,
-    height: `${(s.h / s.ch) * fillH * 100}%`,
-    left: `${((1 - fillW) / 2 - (s.cx / s.cw) * fillW) * 100}%`,
-    top: `${((1 - fillH) - (s.cy / s.ch) * fillH) * 100}%`,
+    // Canvas size relative to the content box it must fill.
+    width: `${(s.w / s.cw) * 100}%`,
+    height: `${(s.h / s.ch) * 100}%`,
+    // Overhang the canvas padding so the CONTENT lands at 0/0.
+    left: `${-(s.cx / s.cw) * 100}%`,
+    top: `${-(s.cy / s.ch) * 100}%`,
   };
 }
 
@@ -549,18 +568,19 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         ease: "sine.inOut",
       }, ACT.C);
       tl.to(campusImg, { rotation: 0, duration: 1, ease: "sine.inOut" }, ACT.C);
-      // The square dissolves into the silhouette: the ink plate fades
-      // out while the figure fades in — no frame at the end.
+      // The square dissolves into the silhouette the moment the
+      // camera starts pulling back: the ink plate fades out while
+      // the figure fades in — no frame at the end.
       tl.to(
         travelerBg,
-        { opacity: 0, duration: 0.5, ease: "none" },
-        ACT.C + 0.15,
+        { opacity: 0, duration: 0.35, ease: "none" },
+        ACT.C,
       );
       tl.fromTo(
         campusImg,
         { opacity: 0 },
-        { opacity: 1, duration: 0.5, ease: "none", immediateRender: false },
-        ACT.C + 0.15,
+        { opacity: 1, duration: 0.35, ease: "none", immediateRender: false },
+        ACT.C,
       );
       // Un-hide the ghost word only NOW — the pre-scene stays quiet
       // (white only), the chapter announces itself on zoom.
@@ -610,7 +630,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         ACT.D + 0.05,
       );
 
-      /* Silhouette frames — rise from behind the ink edge, 2px apart,
+      /* Silhouette frames — rise from behind the ink edge, 12px apart,
          in order, spread across the whole filmstrip scroll: the last
          one lands just before the section's exit. */
       tl.fromTo(
@@ -659,6 +679,57 @@ export default function ProgramsSection({ locale }: { locale: string }) {
       }, ACT.E);
       tl.to(ghost, { color: GHOST_BRIGHT, duration: 1, ease: "none" }, ACT.E);
       tl.to(counterWrap, { autoAlpha: 0, duration: 0.3 }, ACT.E + 0.1);
+      // The filmstrip fades while the band swallows the screen — by
+      // the end of the act the program itself is gone.
+      tl.to(track, { autoAlpha: 0, duration: 0.5, ease: "none" }, ACT.E + 0.25);
+
+      /* ---------- ACT F — the bangle ----------
+         The chapter's final frame: the ink recedes from full-screen
+         to a thin stripe centred on the page — a black bangle
+         floating in full white. The silhouette figures ride the
+         band's top edge down and end standing on it, feet on the
+         line; the ghost word dissolves on the way. */
+      tl.to(
+        band,
+        {
+          height: `${BANGLE_VH}vh`,
+          bottom: `${BANGLE_BOTTOM_VH}vh`,
+          duration: 1,
+          ease: "sine.inOut",
+        },
+        ACT.F,
+      );
+      tl.to(
+        strip,
+        {
+          bottom: `${BANGLE_BOTTOM_VH + BANGLE_VH}vh`,
+          duration: 1,
+          ease: "sine.inOut",
+        },
+        ACT.F,
+      );
+      tl.to(
+        traveler,
+        {
+          top: () =>
+            horizonPx(100 - BANGLE_BOTTOM_VH - BANGLE_VH) - frameH(),
+          duration: 1,
+          ease: "sine.inOut",
+        },
+        ACT.F,
+      );
+      tl.to(
+        ghostLayer,
+        { autoAlpha: 0, duration: 0.4, ease: "none" },
+        ACT.F + 0.05,
+      );
+      // The figures dissolve as the stripe settles — the chapter ends
+      // on nothing but white and the bangle.
+      tl.to(
+        [strip, traveler],
+        { autoAlpha: 0, duration: 0.3, ease: "none" },
+        ACT.F + 0.7,
+      );
     }, sectionRef);
 
     // Widths change once images/fonts settle — recalculate the pin.
@@ -965,15 +1036,16 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         </div>
 
         {/* Silhouette row — six figures standing on the ink edge,
-            2px apart, no frames: each image is trimmed to its own
-            content, so the silhouettes themselves touch the line.
-            The first slot is empty — the traveler (campus) lands
-            there in act C; the rest rise from behind the band in
-            act D, and the band swallows the row in act E. */}
+            12px apart, no frames: each image is trimmed to its own
+            content and fills its slot's full height, so the
+            silhouettes themselves touch the line. The first slot is
+            empty — the traveler (campus) lands there in act C; the
+            rest rise from behind the band in act D, and the band
+            swallows the row in act E. */}
         <div
           ref={stripRef}
           aria-hidden="true"
-          className="absolute z-[15] flex items-end gap-[2px]"
+          className="absolute z-[15] flex items-end gap-[12px]"
           style={{
             left: `${STRIP_MARGIN_VW}vw`,
             bottom: `${100 - WHITE_VH}vh`,
@@ -989,7 +1061,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
             <div
               key={s.src}
               className="relative h-full shrink-0 overflow-hidden"
-              style={{ aspectRatio: `${CAMPUS.cw} / ${CAMPUS.ch}` }}
+              style={{ aspectRatio: `${s.cw} / ${s.ch}` }}
             >
               {/* data-rise rides the IMAGE (not a wrapper): yPercent is
                   then a fraction of the image's own height, so the
@@ -1110,13 +1182,13 @@ export default function ProgramsSection({ locale }: { locale: string }) {
       <div
         data-vanim
         aria-hidden="true"
-        className="flex flex-wrap items-end gap-[2px] px-6 lg:px-12"
+        className="flex flex-wrap items-end gap-[12px] px-6 lg:px-12"
       >
         {[CAMPUS, ...SILHOUETTES].map((s) => (
           <div
             key={s.src}
             className="relative h-[8vh] shrink-0 overflow-hidden"
-            style={{ aspectRatio: `${CAMPUS.cw} / ${CAMPUS.ch}` }}
+            style={{ aspectRatio: `${s.cw} / ${s.ch}` }}
           >
             <Image
               src={s.src}

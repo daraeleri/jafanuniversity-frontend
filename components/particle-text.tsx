@@ -82,6 +82,7 @@ export default function ParticleText({
 
   useEffect(() => {
     const el = document.querySelector(".font-heading");
+    
     if (el) {
       const computed = window.getComputedStyle(el).fontFamily;
       if (computed) setFontFamily(computed);
