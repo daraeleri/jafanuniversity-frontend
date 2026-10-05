@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -239,6 +240,24 @@ function cropStyle(s: Silhouette): CSSProperties {
   };
 }
 
+/**
+ * Square tile fit for a silhouette: scale the 512×512 canvas so its
+ * PAINTED content box (cx/cy/cw/ch) fits inside the tile and centred.
+ * The canvases carry transparent padding and the figure sits off-centre
+ * (cy is 0 or 55), so a plain `object-contain` would leave the figure
+ * lopsided once the tile is rotated. Percentages resolve against the
+ * square tile (width === height), so scaling stays undistorted.
+ */
+function tileFitStyle(s: Silhouette): CSSProperties {
+  const box = Math.max(s.cw, s.ch); // fit the content, not the canvas
+  return {
+    width: `${(s.w / box) * 100}%`,
+    height: `${(s.h / box) * 100}%`,
+    left: `${50 - ((s.cx + s.cw / 2) / box) * 100}%`,
+    top: `${50 - ((s.cy + s.ch / 2) / box) * 100}%`,
+  };
+}
+
 /** Distance from the viewport top to the white/ink horizon (px). */
 const horizonPx = (vh: number) => (window.innerHeight * vh) / 100;
 
@@ -356,7 +375,13 @@ export default function ProgramsSection({ locale }: { locale: string }) {
   }, []);
 
   /* ============ DESKTOP — pinned 5-act scrub ============ */
-  useEffect(() => {
+  /* MUST be a layout effect: ScrollTrigger's pin wraps <section> in a
+     .pin-spacer div, and React removes deleted host nodes during the
+     mutation phase — before passive (useEffect) cleanups run. Reverting
+     the context here unwraps the spacer first, so React's removeChild
+     targets a node that is actually its child (otherwise: NotFoundError
+     "The node to be removed is not a child of this node"). */
+  useIsomorphicLayoutEffect(() => {
     if (mode !== "horizontal") return;
     gsap.registerPlugin(ScrollTrigger);
 
@@ -834,11 +859,13 @@ export default function ProgramsSection({ locale }: { locale: string }) {
     </>
   );
 
-  const buttons = (
+  /* Closing CTA pair. `tone="white"` for the desktop filmstrip (sits on
+     ink), `tone="ink"` for the mobile stack (sits back on white). */
+  const buttons = (tone: "white" | "ink") => (
     <div className="flex flex-wrap items-center justify-center gap-4">
       <Button
         variant="solid"
-        tone="white"
+        tone={tone}
         radius="full"
         size="lg"
         href={`/${locale}/programs`}
@@ -848,7 +875,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
       </Button>
       <Button
         variant="outline"
-        tone="white"
+        tone={tone}
         radius="full"
         size="lg"
         href={`/${locale}/apply`}
@@ -951,6 +978,12 @@ export default function ProgramsSection({ locale }: { locale: string }) {
       </div>
     </div>
   );
+
+  /* Section title — split at the first space so it reads as the same
+     two-tone lockup as the statement heading ("Our" primary /
+     "Programs" ink; "Nos" / "Programmes" in French). */
+  const [titleLead, ...titleTail] = t("title").trim().split(/\s+/);
+  const titleRest = titleTail.join(" ");
 
   /* ==================================================================== */
   /* DESKTOP — pinned 5-act chapter                                        */
@@ -1160,7 +1193,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
               >
                 {t("description")}
               </p>
-              <div data-cardpart>{buttons}</div>
+              <div data-cardpart>{buttons("white")}</div>
             </div>
           </div>
         </div>
@@ -1169,7 +1202,8 @@ export default function ProgramsSection({ locale }: { locale: string }) {
   }
 
   /* ==================================================================== */
-  /* MOBILE / reduced-motion — vertical stack (the reference's phone flow) */
+  /* MOBILE / reduced-motion — white page, title box, silhouette squares  */
+  /* and the five cards on a PARTIAL ink panel (wireframe).                 */
   /* ==================================================================== */
   return (
     <section ref={sectionRef} className="relative bg-white">
@@ -1178,68 +1212,48 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         {statementBody}
       </div>
 
-      {/* ---- Silhouette row — static, feet exactly on the ink edge ---- */}
-      <div
-        data-vanim
-        aria-hidden="true"
-        className="flex flex-wrap items-end gap-[12px] px-6 lg:px-12"
-      >
-        {[CAMPUS, ...SILHOUETTES].map((s) => (
-          <div
-            key={s.src}
-            className="relative h-[8vh] shrink-0 overflow-hidden"
-            style={{ aspectRatio: `${s.cw} / ${s.ch}` }}
-          >
-            <Image
-              src={s.src}
-              alt=""
-              aria-hidden="true"
-              width={s.w}
-              height={s.h}
-              className="absolute max-w-none select-none"
-              style={cropStyle(s)}
-            />
-          </div>
-        ))}
+      {/* ---- Title — two-tone lockup, full width of its box ---- */}
+      <div className="px-6 lg:px-12">
+        <div
+          data-vanim
+          className="border border-ink/15 px-5 py-7 text-center sm:px-8"
+        >
+          <h2 className="font-heading text-[clamp(2rem,9vw,4.5rem)] leading-[0.9] font-extrabold tracking-tight uppercase">
+            <span className="font-medium text-primary">{titleLead}</span>{" "}
+            <span className="text-ink">{titleRest}</span>
+          </h2>
+        </div>
       </div>
 
-      {/* ---- Ink panel: headline, lead, CTA, stacked levels ---- */}
-      <div
-        className="relative z-0 bg-ink px-6 pt-24 pb-20"
-        data-navbar="black"
-      >
-        <h2
+      {/* ---- Kicker, lead and CTA — on white, above the cards ---- */}
+      <div className="px-6 pt-10 lg:px-12">
+        <p
           data-vanim
-          className="font-heading text-[clamp(2rem,9vw,3.25rem)] leading-[0.95] font-extrabold tracking-tight uppercase"
+          className="font-body text-xs font-medium tracking-[0.25em] text-ink/50 uppercase"
         >
-          <span className="block text-white/30">
-            <BlurReveal as="span" stagger={0.07} blur={14}>
-              {t("headlineTop")}
-            </BlurReveal>
-          </span>
-          <span className="block text-white">
-            <BlurReveal as="span" delay={0.25} stagger={0.07} blur={14}>
-              {t("headlineBottom")}
-            </BlurReveal>
-          </span>
-        </h2>
-
-        <div className="mt-6 flex max-w-lg flex-col gap-4">
-          <BlurReveal className="font-body text-sm leading-relaxed text-white/55 md:text-base">
+          {t("kicker")}
+        </p>
+        <div className="mt-5 flex max-w-xl flex-col gap-4">
+          <BlurReveal
+            className="font-body text-base leading-relaxed text-ink/70"
+            stagger={0.03}
+            blur={8}
+          >
             {t("lead")}
           </BlurReveal>
           <BlurReveal
-            className="font-body text-sm leading-relaxed text-white/85 md:text-base"
-            delay={0.2}
+            className="font-body text-base leading-relaxed text-ink"
+            stagger={0.03}
+            blur={8}
+            delay={0.25}
           >
             {t("leadStrong")}
           </BlurReveal>
         </div>
-
-        <div data-vanim className="mt-8">
+        <div data-vanim className="mt-7">
           <Button
             variant="outline"
-            tone="white"
+            tone="ink"
             radius="full"
             size="lg"
             href={`/${locale}/programs`}
@@ -1248,23 +1262,76 @@ export default function ProgramsSection({ locale }: { locale: string }) {
             {t("cta")}
           </Button>
         </div>
+      </div>
 
-        <div className="mt-14 flex flex-col">
-          {LEVELS.map((lv, i) => (
-            <Link
-              key={lv.slug}
-              data-vanim
-              href={`/${locale}/programs/${lv.slug}`}
-              className="flex flex-col gap-4 border-t border-white/15 py-8"
-            >
-              {cardBody(lv, i, true)}
-            </Link>
-          ))}
-        </div>
+      {/* ---- Squares + partial ink panel ----------------------------
+          LEFT column: one silhouette per degree level, laid on its side
+          (rotated 90° anti-clockwise), on white.
+          RIGHT column: the five cards. The ink panel starts exactly
+          where the cards start and bleeds past them to the right edge —
+          so it never spans the full width of the screen, and its
+          inset-y-0 height means it never spans the section either.
+          `pr-*` on the GRID shortens the card column while the
+          absolutely-positioned ink ignores that padding (it resolves
+          against the padding box), which is what makes the ink peek out
+          to the right of the cards. ------------------------------- */}
+      <div className="mt-12 pl-6 lg:pl-12">
+        <div
+          data-vanim
+          className="relative grid grid-cols-[3.75rem_1fr] pr-8 sm:grid-cols-[4.5rem_1fr] sm:pr-14"
+        >
+          <div
+            aria-hidden="true"
+            data-navbar="black"
+            className="pointer-events-none absolute inset-y-0 right-0 left-[3.75rem] bg-ink sm:left-[4.5rem]"
+          />
 
-        <div data-vanim className="mt-12 border-t border-white/15 pt-12">
-          {buttons}
+          {LEVELS.map((lv, i) => {
+            const s = SILHOUETTES[i % SILHOUETTES.length];
+            return (
+              <Fragment key={lv.slug}>
+                {/* Square — silhouette rotated 90° anti-clockwise */}
+                <div
+                  aria-hidden="true"
+                  className="flex items-center justify-center pr-2"
+                >
+                  <div className="relative aspect-square w-full -rotate-90 overflow-hidden">
+                    <Image
+                      src={s.src}
+                      alt=""
+                      aria-hidden="true"
+                      width={s.w}
+                      height={s.h}
+                      className="absolute max-w-none select-none"
+                      style={tileFitStyle(s)}
+                    />
+                  </div>
+                </div>
+
+                {/* Card — sits on the ink. `pl-6` keeps the copy off the
+                    ink's left edge (the panel starts exactly where the
+                    card column starts, per the wireframe); `pr-4` keeps
+                    it clear of the panel's right peek. */}
+                <Link
+                  href={`/${locale}/programs/${lv.slug}`}
+                  className={`relative flex flex-col gap-4 py-7 pl-6 pr-4 ${
+                    i > 0 ? "border-t border-white/15" : ""
+                  }`}
+                >
+                  {cardBody(lv, i, true)}
+                </Link>
+              </Fragment>
+            );
+          })}
         </div>
+      </div>
+
+      {/* ---- Closing buttons — back on white ---- */}
+      <div
+        data-vanim
+        className="mt-14 border-t border-ink/10 px-6 pt-12 pb-24 lg:px-12"
+      >
+        {buttons("ink")}
       </div>
     </section>
   );
