@@ -51,7 +51,77 @@
     "viewAll": "Voir tout",
     "programs": {
       "title": "Nos Programmes",
-      "description": "Explorez nos facultés et trouvez le programme qui correspond à vos ambitions."
+      "description": "Explorez nos facultés et trouvez le programme qui correspond à vos ambitions.",
+      "kicker": "Nos Facultés",
+      "headlineTop": "Chaque vocation.",
+      "headlineBottom": "Une université.",
+      "lead": "De l'Écriture sainte à la philosophie, nos dix facultés forment des lecteurs, des penseurs et des leaders — tous les diplômes sous un même toit.",
+      "leadStrong": "Une administration, un dossier étudiant, une université responsable de la première heure de cours jusqu'au diplôme final.",
+      "cta": "Tous les programmes",
+      "imageAlt": "Diplômée en toge et mortier tenant son diplôme",
+      "statement": {
+        "kicker": "Un mot de Jafan",
+        "headingTop": "Jafan",
+        "headingBottom": "Université",
+        "body": "Jafan Université est un ministère de la Parole — fondée pour former des lecteurs, des penseurs et des serviteurs qui conduiront l'Église et le monde. Ici, l'Écriture et le savoir se rencontrent sous un même toit : dix facultés, une seule exigence, et une communauté qui connaît votre nom de la première heure de cours jusqu'au diplôme final.",
+        "imageAlt": "Diplômée en toge et mortier tenant son diplôme"
+      },
+      "levels": {
+        "certificate": {
+          "name": "Certificat",
+          "duration": "6 mois",
+          "blurb": "Six mois de formation ciblée — cours fondamentaux et pratique pastorale pour bien commencer."
+        },
+        "diploma": {
+          "name": "Diplôme",
+          "duration": "1 an",
+          "blurb": "Une année d'études structurées : Écriture, doctrine et pratique pastorale."
+        },
+        "bachelor": {
+          "name": "Licence",
+          "duration": "2 ans",
+          "blurb": "Deux ans d'approfondissement — cours exigeants, vie communautaire et terrain."
+        },
+        "masters": {
+          "name": "Master",
+          "duration": "2 ans",
+          "blurb": "Études et recherche avancées pour les leaders appelés à enseigner et servir."
+        },
+        "doctorate": {
+          "name": "Doctorat",
+          "duration": "3 ans",
+          "blurb": "Trois ans de recherche originale au service de l'Église et du monde."
+        }
+      }
+    },
+    "impact": {
+      "kicker": "Notre Impact",
+      "headlineTop": "Une éducation qui porte.",
+      "headlineBottom": "Des avenirs qui durent.",
+      "lead": "Avec toutes les facultés sous un même toit et une équipe académique responsable, votre parcours avance comme vos ambitions l'exigent : avec rigueur, régularité et sans compromis.",
+      "leadStrong": "Cela signifie aucun crédit perdu entre les facultés. Aucun retard enfoui dans l'administration. Une seule université, responsable de la première heure de cours jusqu'au diplôme final.",
+      "cta": "Découvrir nos programmes",
+      "imageAlt": "Diplômée en toge et mortier tenant son diplôme",
+      "imageCaption": "Promotion 2026 — Cérémonie de remise des diplômes",
+      "statsCaption": "De parcours innombrables émerge la clarté",
+      "stats": {
+        "students": {
+          "value": "12 500",
+          "label": "Étudiants inscrits dans toutes les facultés"
+        },
+        "programs": {
+          "value": "60",
+          "label": "Programmes d'études, de la théologie à la philosophie"
+        },
+        "faculty": {
+          "value": "400",
+          "label": "Enseignants-chercheurs distingués"
+        },
+        "graduates": {
+          "value": "98",
+          "label": "Diplômés en emploi dans les six mois"
+        }
+      }
     },
     "stats": {
       "students": "Étudiants",
