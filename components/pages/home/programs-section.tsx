@@ -1327,12 +1327,12 @@ export default function ProgramsSection({ locale }: { locale: string }) {
       </div>
 
       {/* ---- Closing buttons — back on white ---- */}
-      <div
+      {/* <div
         data-vanim
         className="mt-14 border-t border-ink/10 px-6 pt-12 pb-24 lg:px-12"
       >
         {buttons("ink")}
-      </div>
+      </div> */}
     </section>
   );
 }
