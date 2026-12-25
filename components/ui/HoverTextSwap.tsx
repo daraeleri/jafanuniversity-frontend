@@ -171,11 +171,11 @@ export const HoverTextSwap = forwardRef<HTMLDivElement, HoverTextSwapProps>(
           "inline-block overflow-hidden whitespace-pre leading-[1.2] h-[1lh] select-none",
           className,
         ].join(" ")}
+        {...rest}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
         onFocus={handleFocus}
         onBlur={handleBlur}
-        {...rest}
       >
         {renderLayer(top, "top")}
         {/* bottom layer sits one line below in flow (Y=Height) until hovered */}

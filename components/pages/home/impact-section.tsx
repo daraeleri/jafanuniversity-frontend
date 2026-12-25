@@ -7,7 +7,7 @@ import { motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 
 import { BlurReveal } from "@/components/ui/BlurReveal";
-import { Button } from "@/components/ui/Buttom";
+import { Button } from "@/components/ui/Button";
 import Container from "@/components/container";
 import { mosaicRand } from "@/components/pages/home/mosaic";
 

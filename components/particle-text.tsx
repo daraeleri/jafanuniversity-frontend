@@ -1,102 +1,76 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+
+/**
+ * ParticleText — interactive dotted wordmark
+ * -----------------------------------------------------------------
+ * Samples `text` into home positions, scatters particles, and springs
+ * them home in a left→right wave when the wordmark scrolls into view.
+ * The cursor / a finger pushes particles away; they glide back.
+ *
+ * Responsive: the box is aspect-ratio driven (wide strip ≥ sm, a
+ * two-line block below), the font is fitted to the box by MEASURING
+ * the text, and particle density follows the box width — so phones get
+ * a fine dot grid instead of a smeared one, with a hard particle cap.
+ *
+ * Perf: one canvas, batched fills per colour bucket, DPR ≤ 2, the loop
+ * sleeps when everything is at rest or off-screen, and wakes on
+ * intersection / pointer.
+ */
 
 interface ParticleTextProps {
   text: string;
+  /** Base dot colour. */
   color?: string;
+  /** Accent dot colour (a small share of particles). */
+  accent?: string;
+  /** Fraction of particles drawn in `accent` (0–1). */
+  accentShare?: number;
+  className?: string;
 }
 
 interface Particle {
   x: number;
   y: number;
-  /** Home position (a point on a letter) */
   tx: number;
   ty: number;
   vx: number;
   vy: number;
   r: number;
+  /** 0–2 = base colour alpha tiers, 3 = accent. */
   bucket: number;
-  /** Spring stiffness pulling the particle home */
   k: number;
-  /** Velocity damping per frame (closer to 1 = floatier) */
   damp: number;
-  /** How strongly this particle reacts to the cursor */
   push: number;
-  /** Delay before the intro animation starts for this particle (ms) */
   delay: number;
 }
 
 const TAU = Math.PI * 2;
-const ALPHAS = [0.55, 0.75, 0.95];
-const REPULSE_RADIUS = 90;
-const REPULSE_STRENGTH = 2.4;
-const INTRO_MAX_DELAY = 700;
-const SETTLE_DISTANCE = 0.25;
+const ALPHAS = [0.5, 0.75, 1, 1];
+const WAVE_MS = 700; // left→right intro sweep
+const JITTER_MS = 220;
+const SETTLE_DIST = 0.25;
 const SETTLE_SPEED = 0.05;
+const MAX_PARTICLES = 7000;
+const POINTER_IDLE_MS = 1200;
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
-
-function createParticle(
-  width: number,
-  height: number,
-  tx: number,
-  ty: number
-): Particle {
-  return {
-    // Start scattered anywhere in the container
-    x: rand(0, width),
-    y: rand(0, height),
-    tx,
-    ty,
-    vx: 0,
-    vy: 0,
-    r: rand(0.9, 1.7),
-    bucket: Math.floor(Math.random() * ALPHAS.length),
-    k: rand(0.012, 0.03),
-    damp: rand(0.84, 0.9),
-    push: rand(0.6, 1.4),
-    delay: rand(0, INTRO_MAX_DELAY),
-  };
-}
+const clamp = (v: number, lo: number, hi: number) =>
+  Math.min(hi, Math.max(lo, v));
 
 export default function ParticleText({
   text,
-  color = "#1e1e37",
+  color = "#181818",
+  accent = "#0C18CC",
+  accentShare = 0.1,
+  className = "",
 }: ParticleTextProps) {
-  const [isMobile, setIsMobile] = useState(false);
-  const [fontFamily, setFontFamily] = useState("sans-serif");
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  // Kept in refs so particles survive re-sampling (resize / text change):
-  // they glide to their new home instead of restarting from scratch.
+  // Survive re-sampling: on resize particles glide to new homes.
   const particlesRef = useRef<Particle[]>([]);
   const introStartRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 640);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
-
-  useEffect(() => {
-    const el = document.querySelector(".font-heading");
-    
-    if (el) {
-      const computed = window.getComputedStyle(el).fontFamily;
-      if (computed) setFontFamily(computed);
-    }
-  }, []);
-
-  const displayText = useMemo(() => {
-    if (isMobile) {
-      const words = text.split(" ");
-      const mid = Math.ceil(words.length / 2);
-      return words.slice(0, mid).join(" ") + "\n" + words.slice(mid).join(" ");
-    }
-    return text;
-  }, [text, isMobile]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -106,7 +80,7 @@ export default function ParticleText({
     if (!ctx) return;
 
     const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
+      "(prefers-reduced-motion: reduce)",
     ).matches;
     const particles = particlesRef.current;
 
@@ -117,14 +91,16 @@ export default function ParticleText({
     let last = 0;
     let width = 0;
     let height = 0;
+    let repulse = 90;
+    let strength = 2.4;
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
-    const mouse = { x: 0, y: 0, active: false };
+    const mouse = { x: 0, y: 0, active: false, at: 0 };
 
     // ---------- drawing ----------
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = color;
       for (let b = 0; b < ALPHAS.length; b++) {
+        ctx.fillStyle = b === 3 ? accent : color;
         ctx.globalAlpha = ALPHAS[b];
         ctx.beginPath();
         for (const p of particles) {
@@ -144,8 +120,7 @@ export default function ParticleText({
         running = false;
         return;
       }
-      // Normalise to 60fps so speed is the same on 120Hz screens
-      const dt = Math.min((now - last) / 16.667, 2);
+      const dt = Math.min((now - last) / 16.667, 2); // 60fps-normalised
       last = now;
 
       if (introStartRef.current === null && particles.length > 0) {
@@ -154,28 +129,28 @@ export default function ParticleText({
       const elapsed =
         introStartRef.current === null ? 0 : now - introStartRef.current;
 
+      // A pointer that stopped moving no longer pushes (and lets us sleep).
+      const pointer = mouse.active && now - mouse.at < POINTER_IDLE_MS;
+      const r2 = repulse * repulse;
       let moving = false;
-      const r2 = REPULSE_RADIUS * REPULSE_RADIUS;
 
       for (const p of particles) {
         if (elapsed < p.delay) {
-          moving = true; // waiting for its turn in the intro
+          moving = true;
           continue;
         }
 
-        // Spring toward home
         p.vx += (p.tx - p.x) * p.k * dt;
         p.vy += (p.ty - p.y) * p.k * dt;
 
-        // Cursor repulsion
-        if (mouse.active) {
+        if (pointer) {
           const dx = p.x - mouse.x;
           const dy = p.y - mouse.y;
           const d2 = dx * dx + dy * dy;
           if (d2 < r2) {
             const d = Math.sqrt(d2) || 0.001;
-            const f = 1 - d / REPULSE_RADIUS;
-            const force = f * f * REPULSE_STRENGTH * p.push * dt;
+            const f = 1 - d / repulse;
+            const force = f * f * strength * p.push * dt;
             p.vx += (dx / d) * force;
             p.vy += (dy / d) * force;
           }
@@ -188,8 +163,8 @@ export default function ParticleText({
         p.y += p.vy * dt;
 
         const settled =
-          Math.abs(p.tx - p.x) < SETTLE_DISTANCE &&
-          Math.abs(p.ty - p.y) < SETTLE_DISTANCE &&
+          Math.abs(p.tx - p.x) < SETTLE_DIST &&
+          Math.abs(p.ty - p.y) < SETTLE_DIST &&
           Math.abs(p.vx) < SETTLE_SPEED &&
           Math.abs(p.vy) < SETTLE_SPEED;
         if (settled) {
@@ -204,8 +179,7 @@ export default function ParticleText({
 
       draw();
 
-      // Stop the loop when everything is at rest (saves battery)
-      if (moving || mouse.active) {
+      if (moving || pointer) {
         raf = requestAnimationFrame(frame);
       } else {
         running = false;
@@ -221,12 +195,14 @@ export default function ParticleText({
 
     // ---------- sample the text into home positions ----------
     const sample = async () => {
-      // Wait for the web font, otherwise the canvas draws a fallback font
+      // Use the font the container actually resolves (font-heading), and
+      // wait for it — otherwise the canvas samples a fallback face.
+      const family = getComputedStyle(container).fontFamily || "sans-serif";
       try {
-        await document.fonts.load(`900 32px ${fontFamily}`);
+        await document.fonts.load(`500 64px ${family}`, text);
         await document.fonts.ready;
       } catch {
-        // ignore
+        /* ignore — fall back to whatever is loaded */
       }
       if (cancelled) return;
 
@@ -242,60 +218,95 @@ export default function ParticleText({
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const targetWidth = w * 0.92;
-      let fontSize: number;
-      if (isMobile) {
-        const longestLine = Math.max(
-          ...displayText.split("\n").map((l) => l.length),
-          1
-        );
-        fontSize = Math.min(
-          Math.floor(targetWidth / (longestLine * 0.6)),
-          Math.floor(h * 0.4)
-        );
-      } else {
-        fontSize = Math.min(
-          Math.floor(targetWidth / (Math.max(text.length, 1) * 0.58)),
-          Math.floor(h * 0.85)
-        );
-      }
-      fontSize = Math.max(fontSize, 14);
+      // Two stacked lines on narrow boxes, one line otherwise.
+      const words = text.split(" ");
+      const mid = Math.ceil(words.length / 2);
+      const lines =
+        w < 640 && words.length > 1
+          ? [words.slice(0, mid).join(" "), words.slice(mid).join(" ")]
+          : [text];
 
       const off = document.createElement("canvas");
       off.width = w;
       off.height = h;
-      const offCtx = off.getContext("2d", { willReadFrequently: true });
-      if (!offCtx) return;
+      const o = off.getContext("2d", { willReadFrequently: true });
+      if (!o) return;
 
-      offCtx.font = `900 ${fontSize}px ${fontFamily}`;
-      offCtx.textAlign = "center";
-      offCtx.textBaseline = "middle";
-      offCtx.fillStyle = "#000";
+      // Fit by measuring: width of the widest line vs. height of the stack.
+      const REF = 100;
+      o.font = `500 ${REF}px ${family}`;
+      const widest = Math.max(...lines.map((l) => o.measureText(l).width));
+      const m = o.measureText("H");
+      const capH = m.actualBoundingBoxAscent || REF * 0.72;
+      const LEAD = 1.18; // line pitch as a multiple of cap height
+      const stackH = capH * (1 + (lines.length - 1) * LEAD);
+      const fontSize = Math.max(
+        10,
+        Math.min((w * 0.94 * REF) / widest, (h * 0.86 * REF) / stackH),
+      );
+      const cap = (capH * fontSize) / REF;
 
-      const lines = displayText.split("\n");
-      const lineHeight = fontSize * 1.1;
-      const startY = (h - lines.length * lineHeight) / 2 + lineHeight / 2;
+      o.font = `500 ${fontSize}px ${family}`;
+      o.textAlign = "center";
+      o.textBaseline = "alphabetic";
+      o.fillStyle = "#000";
+      o.strokeStyle = "#000";
+      o.lineJoin = "round";
+      o.lineWidth = fontSize * 0.1; // Medium is the heaviest face loaded — thicken it
+      const pitch = cap * LEAD;
+      const top = (h - (cap + (lines.length - 1) * pitch)) / 2 + cap;
       lines.forEach((line, i) => {
-        offCtx.fillText(line, w / 2, startY + i * lineHeight);
+        const y = top + i * pitch;
+        o.fillText(line, w / 2, y);
+        o.strokeText(line, w / 2, y);
       });
 
-      const { data } = offCtx.getImageData(0, 0, w, h);
-      const gap = w < 480 ? 4 : w < 768 ? 5 : 6;
-      const targets: { x: number; y: number }[] = [];
-      for (let y = 0; y < h; y += gap) {
-        for (let x = 0; x < w; x += gap) {
-          if (data[(y * w + x) * 4 + 3] > 100) targets.push({ x, y });
+      // Density follows width (fine dots on phones), with a hard cap.
+      let gap = clamp(Math.round(w / 230), 3, 7);
+      const { data } = o.getImageData(0, 0, w, h);
+      let targets: { x: number; y: number }[] = [];
+      const collect = () => {
+        targets = [];
+        for (let y = 0; y < h; y += gap) {
+          for (let x = 0; x < w; x += gap) {
+            if (data[(y * w + x) * 4 + 3] > 110) targets.push({ x, y });
+          }
         }
+      };
+      collect();
+      while (targets.length > MAX_PARTICLES && gap < 12) {
+        gap += 1;
+        collect();
       }
 
-      // Re-use existing particles; add new (scattered) ones or drop extras
+      const radius = gap * 0.3;
+      repulse = clamp(w * 0.07, 56, 120);
+      strength = 2.4;
+
       for (let i = 0; i < targets.length; i++) {
         const t = targets[i];
+        const delay = (t.x / w) * WAVE_MS + rand(0, JITTER_MS);
         if (particles[i]) {
-          particles[i].tx = t.x;
-          particles[i].ty = t.y;
+          const p = particles[i];
+          p.tx = t.x;
+          p.ty = t.y;
+          p.r = radius * rand(0.8, 1.25);
         } else {
-          particles.push(createParticle(w, h, t.x, t.y));
+          particles.push({
+            x: rand(0, w),
+            y: rand(-h * 0.5, h * 1.5),
+            tx: t.x,
+            ty: t.y,
+            vx: 0,
+            vy: 0,
+            r: radius * rand(0.8, 1.25),
+            bucket:
+              Math.random() < accentShare ? 3 : Math.floor(Math.random() * 3),
+            k: rand(0.014, 0.032),
+            damp: rand(0.84, 0.9),
+            push: rand(0.6, 1.4),
+            delay,
+          });
         }
       }
       particles.length = targets.length;
@@ -317,16 +328,15 @@ export default function ParticleText({
       const rect = canvas.getBoundingClientRect();
       mouse.x = e.clientX - rect.left;
       mouse.y = e.clientY - rect.top;
-      const near =
-        mouse.x > -REPULSE_RADIUS &&
-        mouse.x < rect.width + REPULSE_RADIUS &&
-        mouse.y > -REPULSE_RADIUS &&
-        mouse.y < rect.height + REPULSE_RADIUS;
-      mouse.active = near;
-      if (near) wake();
+      mouse.at = performance.now();
+      mouse.active =
+        mouse.x > -repulse &&
+        mouse.x < rect.width + repulse &&
+        mouse.y > -repulse &&
+        mouse.y < rect.height + repulse;
+      if (mouse.active) wake();
     };
     const onPointerEnd = (e: PointerEvent) => {
-      // A finger lifting means "no cursor"; a mouse button release does not
       if (e.pointerType !== "mouse") mouse.active = false;
     };
     const onLeave = () => {
@@ -340,21 +350,21 @@ export default function ParticleText({
     window.addEventListener("blur", onLeave);
     document.documentElement.addEventListener("pointerleave", onLeave);
 
-    // Play the intro when the text scrolls into view (it may be in a footer)
+    // Play the intro when the wordmark scrolls into view.
     const io = new IntersectionObserver(
       (entries) => {
         visible = entries.some((e) => e.isIntersecting);
         if (visible) wake();
       },
-      { threshold: 0.15 }
+      { threshold: 0.15 },
     );
     io.observe(container);
 
-    // Re-sample when the container size changes (debounced)
-    let firstResizeCallback = true;
+    // Re-sample when the box size changes (debounced).
+    let first = true;
     const ro = new ResizeObserver(() => {
-      if (firstResizeCallback) {
-        firstResizeCallback = false;
+      if (first) {
+        first = false;
         return;
       }
       clearTimeout(resizeTimer);
@@ -377,16 +387,20 @@ export default function ParticleText({
       window.removeEventListener("blur", onLeave);
       document.documentElement.removeEventListener("pointerleave", onLeave);
     };
-  }, [displayText, fontFamily, isMobile, text, color]);
+  }, [text, color, accent, accentShare]);
 
   return (
     <div
       ref={containerRef}
       role="img"
       aria-label={text}
-      className="relative h-[120px] w-full md:h-[180px]"
+      className={`font-heading relative w-full aspect-5/2 sm:aspect-[9/1] ${className}`}
     >
-      <canvas ref={canvasRef} aria-hidden="true" className="block h-full w-full" />
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="block h-full w-full"
+      />
     </div>
   );
 }
