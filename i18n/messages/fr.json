@@ -47,10 +47,26 @@
     "subtitle": "Excellence académique et innovation pour former les leaders de demain.",
     "hero": {
       "title": "Votre avenir commence ici",
-      "subtitle": "Découvrez nos programmes d'études, notre corps professoral distingué et un campus vibrant dédié à votre réussite.",
+      "subtitle": "Étudiez entièrement en ligne, où que vous soyez dans le monde. Découvrez nos programmes, un corps professoral distingué et une communauté dédiée à votre réussite.",
       "ctaPrimary": "Voir nos programmes",
       "ctaSecondary": "En savoir plus",
-      "imageAlt": "Diplômée en toge et mortier tenant son diplôme"
+      "imageAlt": "Diplômée en toge et mortier tenant son diplôme",
+      "eyebrow": "100 % en ligne · Dans le monde · Bilingue",
+      "stats": [
+        {
+          "value": "60",
+          "label": "Programmes diplômants"
+        },
+        {
+          "value": "399",
+          "label": "Enseignants"
+        },
+        {
+          "value": "98 %",
+          "label": "En emploi sous six mois"
+        }
+      ],
+      "scroll": "Défiler"
     },
     "viewAll": "Voir tout",
     "programs": {

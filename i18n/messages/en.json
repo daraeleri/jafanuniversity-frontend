@@ -47,10 +47,26 @@
     "subtitle": "Academic excellence and innovation to shape the leaders of tomorrow.",
     "hero": {
       "title": "Your future starts here",
-      "subtitle": "Discover our academic programs, distinguished faculty, and a vibrant campus dedicated to your success.",
+      "subtitle": "Study fully online, from anywhere in the world. Discover our programs, distinguished faculty and a community dedicated to your success.",
       "ctaPrimary": "See our programs",
       "ctaSecondary": "Learn more",
-      "imageAlt": "Graduate in cap and gown holding a diploma"
+      "imageAlt": "Graduate in cap and gown holding a diploma",
+      "eyebrow": "100% online · Worldwide · Bilingual",
+      "stats": [
+        {
+          "value": "60",
+          "label": "Degree programs"
+        },
+        {
+          "value": "399",
+          "label": "Faculty members"
+        },
+        {
+          "value": "98%",
+          "label": "Employed within six months"
+        }
+      ],
+      "scroll": "Scroll"
     },
     "viewAll": "View all",
     "programs": {
