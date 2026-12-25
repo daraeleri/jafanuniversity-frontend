@@ -33,6 +33,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
+
+import { MosaicReveal } from "@/components/ui/MosaicReveal";
 import type { ReactNode } from "react";
 
 export type MegaPanelColumn = {
@@ -81,6 +83,14 @@ export interface MegaPanelProps {
 
 const EASE = [0.16, 1, 0.3, 1] as const; // expo-out, matches Button/Navbar
 
+// Static map: Tailwind cannot see dynamically built `grid-cols-${n}` classes.
+const GRID_COLS: Record<number, string> = {
+  1: "grid-cols-1",
+  2: "grid-cols-2",
+  3: "grid-cols-3",
+  4: "grid-cols-4",
+};
+
 const DEFAULT_CONTENT = "mx-auto px-4 md:max-w-[96vw] md:px-8";
 
 export function MegaPanel({
@@ -101,9 +111,7 @@ export function MegaPanel({
   const cellCount = columns.length + (featured ? 1 : 0) + (children ? 1 : 0);
   const resolvedGrid =
     gridClassName ??
-    `grid gap-12 py-10 ${
-      cellCount > 0 ? `grid-cols-${Math.max(cellCount, 1)}` : ""
-    }`;
+    `grid gap-12 py-10 ${GRID_COLS[Math.min(Math.max(cellCount, 1), 4)]}`;
 
   const handleItemClick = (href: string) => {
     onClose?.();
@@ -210,14 +218,22 @@ export function MegaPanel({
                           through a torn-paper edge */}
                       {featured.image && (
                         <>
-                          <Image
-                            src={featured.image}
-                            alt=""
-                            fill
-                            sizes="(min-width: 1280px) 420px, (min-width: 768px) 33vw, 100vw"
-                            priority
-                            className="object-cover object-center"
-                          />
+                          <MosaicReveal
+                            trigger="mount"
+                            cols={8}
+                            rows={6}
+                            delay={0.15}
+                            className="absolute inset-0"
+                          >
+                            <Image
+                              src={featured.image}
+                              alt=""
+                              fill
+                              sizes="(min-width: 1280px) 420px, (min-width: 768px) 33vw, 100vw"
+                              priority
+                              className="object-cover object-center"
+                            />
+                          </MosaicReveal>
                           {/* Ink fade — smooth left-to-right dissolve, fully
                               opaque over the text side, clear over the image */}
                           <div

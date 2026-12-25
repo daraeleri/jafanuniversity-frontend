@@ -23,7 +23,7 @@ import {
   Scroll,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/Buttom";
+import { Button } from "@/components/ui/Button";
 import { BlurReveal } from "@/components/ui/BlurReveal";
 import { useLenis } from "@/components/lenis-provider";
 import { mosaicRand } from "@/components/pages/home/mosaic";

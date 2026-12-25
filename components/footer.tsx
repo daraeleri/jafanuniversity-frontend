@@ -1,8 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import ParticleText from "@/components/particle-text";
+import { useLocale, useTranslations } from "next-intl";
+import { motion, useReducedMotion } from "framer-motion";
+
 import Container from "@/components/container";
+import ParticleText from "@/components/particle-text";
+import { HoverTextSwap } from "@/components/ui/HoverTextSwap";
+import { mosaicRand } from "@/components/pages/home/mosaic";
+
+/**
+ * Footer — modelled on the United Carriers footer: big two-line tagline,
+ * hairline rules, labelled link columns, a dotted world map beside the
+ * contact blocks, legal row, then the giant particle wordmark.
+ * The mosaic signature shows up as a strip of palette tiles and square
+ * social buttons.
+ */
+
+const EASE = [0.16, 1, 0.3, 1] as const;
 
 const socials = [
   { name: "LinkedIn", href: "#", icon: "in" },
@@ -10,65 +25,112 @@ const socials = [
   { name: "Facebook", href: "#", icon: "f" },
 ];
 
-const companyLinks = [
-  { label: "Home", href: "/" },
-  { label: "About us", href: "/about" },
-  { label: "Programs", href: "/programs" },
-  { label: "Admissions", href: "/apply" },
-  { label: "Campus Life", href: "/campus" },
-  { label: "Community", href: "/community" },
-  { label: "Research", href: "/research" },
-  { label: "Services", href: "/services" },
-  { label: "Contact us", href: "/contact" },
-];
+const FIELDS = [
+  "theology",
+  "divinity",
+  "biblicalStudies",
+  "ministry",
+  "pastoralCare",
+  "churchHistory",
+  "ethics",
+  "philosophy",
+  "scripture",
+  "liturgical",
+] as const;
 
-const policies = [
-  { label: "Privacy Policy", href: "/privacy" },
-  { label: "Terms & Conditions", href: "/terms" },
-  { label: "Cookie Settings", href: "/cookies" },
-];
+const LEVELS = ["certificate", "diploma", "bachelor", "masters", "doctorate"];
 
-const marqueeItems = [
-  "Theology",
-  "Divinity",
-  "Biblical Studies",
-  "Ministry",
-  "Pastoral Care",
-  "Church History",
-  "Ethics",
-  "Philosophy",
-  "Sacred Scripture",
-  "Liturgical Studies",
-];
+const TILE_COLS = 40;
+const tileClass = (v: number) =>
+  v < 0.16
+    ? "bg-primary"
+    : v < 0.26
+      ? "bg-ink"
+      : v < 0.46
+        ? "bg-primary/25"
+        : v < 0.5
+          ? "bg-ink/10"
+          : "bg-transparent";
+
+/** A link that swaps its label on hover (word roll). */
+function FooterLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="font-body inline-block text-sm text-ink/80 transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none"
+    >
+      <HoverTextSwap top={label} bottom={label} variant="word" />
+    </Link>
+  );
+}
+
+function ColumnTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
+      {children}
+    </p>
+  );
+}
 
 export default function Footer() {
+  const t = useTranslations("footer");
+  const tDrop = useTranslations("common.navbarDropdown");
+  const locale = useLocale();
+  const reduceMotion = useReducedMotion();
+  const l = (path: string) => `/${locale}${path}`;
+
+  const universityLinks = [
+    { label: t("links.home"), href: l("") },
+    { label: t("links.about"), href: l("/about") },
+    { label: t("links.apply"), href: l("/apply") },
+    { label: t("links.research"), href: l("/research") },
+    { label: t("links.community"), href: l("/community") },
+    { label: t("links.contact"), href: l("/contact") },
+  ];
+  const programLinks = [
+    ...LEVELS.map((slug) => ({
+      label: t(`levels.${slug}`),
+      href: l(`/programs/${slug}`),
+    })),
+    { label: t("links.programsAll"), href: l("/programs") },
+  ];
+  const studentLinks = [
+    { label: t("links.apply"), href: l("/apply") },
+    { label: t("links.verify"), href: l("/verify") },
+    { label: t("links.portal"), href: l("/student") },
+    { label: t("links.support"), href: l("/contact") },
+  ];
+  const policies = [
+    { label: t("privacy"), href: l("/privacy") },
+    { label: t("terms"), href: l("/terms") },
+    { label: t("cookies"), href: l("/cookies") },
+  ];
+
   return (
     <footer className="w-full">
       <Container>
         {/* Tagline */}
-        <div className="pt-16 pb-10">
-          <p className="font-heading text-2xl font-medium text-ink">
-            One institution.
+        <div className="pt-16 pb-10 md:pt-24 md:pb-14">
+          <p className="font-heading text-[clamp(2rem,5vw,4.25rem)] leading-[1.02] font-medium tracking-tight text-ink">
+            {t("tagline.0")}
             <br />
-            Every step of the journey.
+            <span className="text-ink/35">{t("tagline.1")}</span>
           </p>
         </div>
 
         <div className="h-px bg-ink/20" />
 
-        {/* Socials + Company + Payments */}
-        <div className="grid grid-cols-1 gap-12 py-16 md:grid-cols-[1fr_2fr_1fr]">
-          {/* Socials */}
-          <div>
-            <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-              Socials
-            </p>
-            <div className="mt-4 flex gap-3">
+        {/* Socials + link columns */}
+        <div className="grid grid-cols-2 gap-x-8 gap-y-12 py-12 md:grid-cols-4 md:py-16 lg:grid-cols-[1.1fr_1fr_1fr_1.4fr]">
+          <div className="col-span-2 md:col-span-4 lg:col-span-1">
+            <ColumnTitle>{t("socials")}</ColumnTitle>
+            <div className="mt-4 flex gap-2">
               {socials.map((s) => (
                 <Link
                   key={s.name}
                   href={s.href}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-ink/20 text-sm font-semibold text-ink transition-colors hover:border-ink/60"
+                  aria-label={s.name}
+                  className="font-body grid h-11 w-11 place-items-center border border-ink/20 text-sm font-semibold text-ink transition-colors duration-300 hover:border-primary hover:bg-primary hover:text-white focus-visible:border-primary focus-visible:bg-primary focus-visible:text-white focus-visible:outline-none"
                 >
                   {s.icon}
                 </Link>
@@ -76,156 +138,166 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Company Links */}
-          <div>
-            <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-              University
-            </p>
-            <div className="mt-4 grid grid-cols-3 gap-x-8 gap-y-2">
-              {companyLinks.map((link, i) => (
-                <Link
-                  key={link.href}
-                  href={`/${link.href}`}
-                  className={`font-body text-sm transition-colors hover:text-primary ${
-                    i === 0 ? "text-primary font-semibold" : "text-ink"
-                  }`}
-                >
-                  {link.label}
-                </Link>
+          <nav aria-label={t("university")}>
+            <ColumnTitle>{t("university")}</ColumnTitle>
+            <ul className="mt-4 space-y-2.5">
+              {universityLinks.map((link) => (
+                <li key={link.label}>
+                  <FooterLink {...link} />
+                </li>
               ))}
-            </div>
-          </div>
+            </ul>
+          </nav>
 
-          {/* Contact Info */}
-          <div>
-            <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-              Contact
-            </p>
-            <p className="font-body mt-4 text-sm text-ink">
-              Admissions Office
-            </p>
-            <p className="font-body text-sm text-ink">
-              Campus Address, City, Country
-            </p>
-            <a
-              href="mailto:info@jafanuniversity.edu"
-              className="font-body mt-2 inline-block text-sm text-ink underline underline-offset-4 hover:text-primary"
-            >
-              info@jafanuniversity.edu
-            </a>
-          </div>
-        </div>
+          <nav aria-label={t("programs")}>
+            <ColumnTitle>{t("programs")}</ColumnTitle>
+            <ul className="mt-4 space-y-2.5">
+              {programLinks.map((link) => (
+                <li key={link.href}>
+                  <FooterLink {...link} />
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-        {/* Industries / Services Marquee */}
-        <div className="flex gap-4">
-          <span className="rounded-full border border-ink/20 px-4 py-1.5 font-body text-xs font-medium uppercase tracking-wider text-ink">
-            Programs
-          </span>
-          <span className="rounded-full border border-ink/20 px-4 py-1.5 font-body text-xs font-medium uppercase tracking-wider text-ink/40">
-            Research
-          </span>
+          <div className="col-span-2 md:col-span-1">
+            <ColumnTitle>{t("onlineTitle")}</ColumnTitle>
+            <p className="font-body mt-4 max-w-[34ch] text-sm leading-relaxed text-ink/70">
+              {t("onlineBody")}
+            </p>
+            <ul className="mt-6 space-y-2.5">
+              {studentLinks.map((link) => (
+                <li key={link.label}>
+                  <FooterLink {...link} />
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </Container>
 
-      {/* Marquee — wider container, overflow hidden */}
-      <div className="mx-auto max-w-[88vw] overflow-hidden py-8">
-        <div className="flex animate-marquee whitespace-nowrap">
-          {[...marqueeItems, ...marqueeItems].map((item, i) => (
-            <span key={i} className="mx-4 font-heading text-2xl font-bold text-ink/10 md:text-3xl">
-              {item}
-              <span className="mx-4 text-ink/10">•</span>
+      {/* Fields marquee */}
+      <div
+        className="overflow-hidden border-y border-ink/10 py-6"
+        aria-hidden="true"
+      >
+        <div className="animate-marquee flex w-max whitespace-nowrap">
+          {[...FIELDS, ...FIELDS].map((key, i) => (
+            <span
+              key={i}
+              className="font-heading mx-4 text-2xl font-bold text-ink/10 md:text-4xl"
+            >
+              {tDrop(key)}
+              <span className="mx-4">•</span>
             </span>
           ))}
         </div>
       </div>
 
       <Container>
-        <div className="h-px bg-ink/20" />
-
-        {/* Bottom Info */}
-        <div className="grid grid-cols-1 gap-12 py-16 md:grid-cols-3">
-          {/* Head Office */}
-          <div>
-            <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-              Head Office
-            </p>
-            <p className="font-body mt-4 text-sm font-semibold text-ink">
-              Campus Address,
-              <br />
-              City, Country.
-            </p>
-            <a
-              href="#"
-              className="font-body mt-2 inline-block text-sm text-ink underline underline-offset-4 hover:text-primary"
-            >
-              Direction on Google
-            </a>
-          </div>
-
-          {/* Email & Hotline */}
-          <div>
+        {/* Contact blocks + dotted world map */}
+        <div className="grid grid-cols-1 gap-12 py-12 md:py-16 lg:grid-cols-[1fr_1.3fr]">
+          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2">
             <div>
-              <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-                Email
+              <ColumnTitle>{t("office")}</ColumnTitle>
+              <p className="font-body mt-4 text-sm leading-relaxed font-semibold text-ink">
+                {t("officeValue")}
               </p>
-              <p className="font-body mt-4 text-sm font-semibold text-ink">
+              <div className="mt-8">
+                <ColumnTitle>{t("operating")}</ColumnTitle>
+                <p className="font-body mt-4 text-sm font-semibold text-ink">
+                  {t("operatingValue")}
+                </p>
+              </div>
+            </div>
+            <div>
+              <ColumnTitle>{t("email")}</ColumnTitle>
+              <a
+                href="mailto:info@jafanuniversity.edu"
+                className="font-body mt-4 inline-block text-sm font-semibold text-ink underline underline-offset-4 transition-colors hover:text-primary"
+              >
                 info@jafanuniversity.edu
-              </p>
-            </div>
-            <div className="mt-8">
-              <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-                Hotline
-              </p>
-              <p className="font-body mt-4 text-sm font-semibold text-ink">
-                +1 (000) 000 0000
-              </p>
+              </a>
+              <div className="mt-8">
+                <ColumnTitle>{t("hotline")}</ColumnTitle>
+                <a
+                  href="tel:+237000000000"
+                  className="font-body mt-4 inline-block text-sm font-semibold text-ink transition-colors hover:text-primary"
+                >
+                  +237 000 000 000
+                </a>
+              </div>
+              <div className="mt-8">
+                <ColumnTitle>{t("hours")}</ColumnTitle>
+                <p className="font-body mt-4 text-sm font-semibold text-ink">
+                  {t("hoursValue")}
+                </p>
+              </div>
             </div>
           </div>
 
-          {/* Office Hours */}
-          <div>
-            <div>
-              <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-                Operating Across
-              </p>
-              <p className="font-body mt-4 text-sm font-semibold text-ink">
-                North America / Europe / Africa
-              </p>
-            </div>
-            <div className="mt-8">
-              <p className="font-body text-xs font-medium uppercase tracking-widest text-ink/50">
-                Office Hours
-              </p>
-              <p className="font-body mt-4 text-sm font-semibold text-ink">
-                Monday - Friday / 8:00AM - 5:00PM
-              </p>
-            </div>
-          </div>
+          {/* Dotted world map — the SVG is only a mask; the dots are a
+              radial-gradient, so it recolours with one class. */}
+          <div
+            role="img"
+            aria-label={t("mapAlt")}
+            className="w-full self-center aspect-[1009/666] bg-ink/70"
+            style={{
+              backgroundImage:
+                "radial-gradient(circle, var(--color-ink) 1.1px, transparent 1.6px)",
+              backgroundSize: "7px 7px",
+              backgroundColor: "transparent",
+              maskImage: "url(/world.svg)",
+              WebkitMaskImage: "url(/world.svg)",
+              maskSize: "contain",
+              WebkitMaskSize: "contain",
+              maskRepeat: "no-repeat",
+              WebkitMaskRepeat: "no-repeat",
+              maskPosition: "center",
+              WebkitMaskPosition: "center",
+              opacity: 0.55,
+            }}
+          />
         </div>
 
-        <div className="h-px bg-ink/20" />
+        {/* Mosaic strip — the site's signature, as a divider */}
+        <div
+          aria-hidden="true"
+          className="grid"
+          style={{ gridTemplateColumns: `repeat(${TILE_COLS}, 1fr)` }}
+        >
+          {Array.from({ length: TILE_COLS }, (_, c) => (
+            <motion.span
+              key={c}
+              initial={reduceMotion ? false : { opacity: 0, scale: 0.6 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true, margin: "-5% 0px" }}
+              transition={{ duration: 0.5, delay: c * 0.02, ease: EASE }}
+              className={`aspect-square ${tileClass(mosaicRand(40, c))}`}
+            />
+          ))}
+        </div>
 
-        {/* Copyright */}
-        <div className="py-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="font-body text-xs uppercase tracking-wider text-ink/50">
-              © {new Date().getFullYear()} Jafan University
-            </p>
-            <div className="flex flex-wrap gap-4">
-              {policies.map((p) => (
+        {/* Legal row */}
+        <div className="flex flex-wrap items-center justify-between gap-4 py-6">
+          <p className="font-body text-xs uppercase tracking-wider text-ink/50">
+            © {new Date().getFullYear()} {t("copyright")}
+          </p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+            {policies.map((p) => (
+              <li key={p.href}>
                 <Link
-                  key={p.href}
                   href={p.href}
                   className="font-body text-xs uppercase tracking-wider text-ink/50 transition-colors hover:text-ink"
                 >
                   {p.label}
                 </Link>
-              ))}
-            </div>
-          </div>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        {/* Dotted Particle Text */}
+        {/* Particle wordmark */}
         <div className="pb-8">
           <ParticleText text="JAFAN UNIVERSITY" />
         </div>

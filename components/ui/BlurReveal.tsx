@@ -23,7 +23,7 @@ import { motion, useReducedMotion } from "framer-motion";
  * Use `as="span"` when nesting inside an existing heading element.
  *
  * Easing matches the rest of the project ([0.16, 1, 0.3, 1], see
- * components/ui/Buttom.tsx).
+ * components/ui/Button.tsx).
  */
 
 const EASE = [0.16, 1, 0.3, 1] as const;

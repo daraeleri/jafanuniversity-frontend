@@ -2,7 +2,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { ArrowUpRight } from "lucide-react";
 
-import { Button } from "@/components/ui/Buttom";
+import { Button } from "@/components/ui/Button";
 import Container from "@/components/container";
 import ImpactSection from "@/components/pages/home/impact-section";
 import ProgramsSection from "@/components/pages/home/programs-section";
