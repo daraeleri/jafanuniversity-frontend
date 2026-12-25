@@ -35,8 +35,12 @@
       "featuredCta": "Commencer la candidature",
       "featuredKicker": "Admissions ouvertes",
       "featuredTitle": "Candidature Automne 2027",
-      "featuredDescription": "Candidaturez en quelques minutes — délais, conditions et bourses au même endroit."
-    }
+      "featuredDescription": "Candidaturez en quelques minutes — délais, conditions et bourses au même endroit.",
+      "explore": "Découvrir le programme",
+      "close": "Fermer le menu"
+    },
+    "menu": "Menu",
+    "closeMenu": "Fermer le menu"
   },
   "home": {
     "title": "Bienvenue à Jafan Université",
