@@ -152,5 +152,49 @@
     "verifyButton": "Verify",
     "notFound": "Diploma not found. Please check the number and try again.",
     "found": "Diploma verified successfully"
+  },
+  "footer": {
+    "tagline": [
+      "One university.",
+      "Every step of the journey."
+    ],
+    "socials": "Socials",
+    "university": "University",
+    "programs": "Programs",
+    "students": "Students",
+    "links": {
+      "home": "Home",
+      "about": "About us",
+      "programsAll": "All programs",
+      "apply": "Admissions",
+      "research": "Research",
+      "community": "Community",
+      "contact": "Contact us",
+      "verify": "Verify a diploma",
+      "portal": "Student portal",
+      "support": "Student support"
+    },
+    "levels": {
+      "certificate": "Certificate",
+      "diploma": "Diploma",
+      "bachelor": "Bachelor (Licence)",
+      "masters": "Master's",
+      "doctorate": "Doctorate"
+    },
+    "onlineTitle": "Studying online",
+    "onlineBody": "Every course is delivered online, so you can study from anywhere. Credits follow the LMD system, in French and English.",
+    "office": "Registered office",
+    "officeValue": "JAFAN University of World Evangelism, Bafoussam, Cameroon",
+    "operating": "Delivered",
+    "operatingValue": "Online / Worldwide",
+    "email": "Email",
+    "hotline": "Hotline",
+    "hours": "Support hours",
+    "hoursValue": "Monday - Friday / 8:00AM - 5:00PM (WAT)",
+    "copyright": "Jafan University",
+    "privacy": "Privacy Policy",
+    "terms": "Terms & Conditions",
+    "cookies": "Cookie Settings",
+    "mapAlt": "Dotted world map showing where JAFAN students study from"
   }
 }

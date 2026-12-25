@@ -152,5 +152,49 @@
     "verifyButton": "Vérifier",
     "notFound": "Diplôme non trouvé. Veuillez vérifier le numéro et réessayer.",
     "found": "Diplôme vérifié avec succès"
+  },
+  "footer": {
+    "tagline": [
+      "Une université.",
+      "Chaque étape du parcours."
+    ],
+    "socials": "Réseaux",
+    "university": "Université",
+    "programs": "Programmes",
+    "students": "Étudiants",
+    "links": {
+      "home": "Accueil",
+      "about": "À propos",
+      "programsAll": "Tous les programmes",
+      "apply": "Admissions",
+      "research": "Recherche",
+      "community": "Communauté",
+      "contact": "Nous contacter",
+      "verify": "Vérifier un diplôme",
+      "portal": "Espace étudiant",
+      "support": "Soutien aux étudiants"
+    },
+    "levels": {
+      "certificate": "Certificat",
+      "diploma": "Diplôme",
+      "bachelor": "Licence",
+      "masters": "Master",
+      "doctorate": "Doctorat"
+    },
+    "onlineTitle": "Étudier en ligne",
+    "onlineBody": "Tous les cours sont dispensés en ligne : étudiez où que vous soyez. Les crédits suivent le système LMD, en français et en anglais.",
+    "office": "Siège",
+    "officeValue": "Université JAFAN de l'Évangélisation Mondiale, Bafoussam, Cameroun",
+    "operating": "Dispensé",
+    "operatingValue": "En ligne / Dans le monde entier",
+    "email": "E-mail",
+    "hotline": "Téléphone",
+    "hours": "Horaires du soutien",
+    "hoursValue": "Lundi - Vendredi / 8h00 - 17h00 (WAT)",
+    "copyright": "Jafan University",
+    "privacy": "Politique de confidentialité",
+    "terms": "Conditions générales",
+    "cookies": "Paramètres des cookies",
+    "mapAlt": "Carte du monde en points montrant d'où étudient les étudiants de JAFAN"
   }
 }

@@ -27,14 +27,27 @@
  * (sizing, radius, icon slot math) is reusable as-is.
  */
 
+import Link from "next/link";
 import {
   forwardRef,
   useState,
-  type ButtonHTMLAttributes,
   type AnchorHTMLAttributes,
+  type ButtonHTMLAttributes,
+  type ElementType,
+  type FocusEvent,
+  type PointerEvent,
   type ReactNode,
 } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+
+// Motion-wrapped targets, created once at module scope (never in render).
+const MotionLink = motion.create(Link);
+const MotionAnchor = motion.a;
+const MotionButton = motion.button;
+
+/** In-app route → next/link (prefetch + client nav); anything else → <a>. */
+const isInternal = (href: string) =>
+  href.startsWith("/") && !href.startsWith("//");
  
 export type ButtonVariant = "solid" | "outline";
 export type ButtonRadius = "full" | "lg";
@@ -115,11 +128,20 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
       className = "",
       children,
       href,
+      onPointerEnter,
+      onPointerLeave,
+      onFocus,
+      onBlur,
       ...rest
     },
     ref
   ) {
+    // `hovered` = "the effect is active". Driven by mouse/pen hover AND by
+    // keyboard focus, so keyboard users get the same micro-interaction.
+    // Touch is ignored (no sticky hover after a tap).
     const [hovered, setHovered] = useState(false);
+    const reduceMotion = useReducedMotion() ?? false;
+    const disabled = Boolean((rest as { disabled?: boolean }).disabled);
     const cfg = SIZES[size];
     const hasIcon = Boolean(icon);
     const toneColor = TONE_VAR[tone];
@@ -138,7 +160,11 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
     const iconColor =
       tone === "white" ? "var(--color-ink)" : "var(--color-white)";
 
-    const shapeDuration = expanded ? EXPAND_DURATION : CONTRACT_DURATION;
+    const shapeDuration = reduceMotion
+      ? 0
+      : expanded
+        ? EXPAND_DURATION
+        : CONTRACT_DURATION;
     const shapeEase = expanded ? EASE_EXPAND : EASE_CONTRACT;
  
     const sidePad = hasIcon ? inset + cfg.iconBox + cfg.gap : cfg.paddingX;
@@ -175,21 +201,51 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
       height: cfg.iconBox,
     };
  
-    const Comp = (href ? motion.a : motion.button) as any;
+    const Comp: ElementType = href
+      ? isInternal(href)
+        ? MotionLink
+        : MotionAnchor
+      : MotionButton;
+
+    const handlePointerEnter = (e: PointerEvent<HTMLElement>) => {
+      if (e.pointerType !== "touch" && !disabled) setHovered(true);
+      onPointerEnter?.(e as never);
+    };
+    const handlePointerLeave = (e: PointerEvent<HTMLElement>) => {
+      setHovered(false);
+      onPointerLeave?.(e as never);
+    };
+    const handleFocus = (e: FocusEvent<HTMLElement>) => {
+      // Only keyboard focus — a mouse click must not latch the effect.
+      if (e.currentTarget.matches(":focus-visible")) setHovered(true);
+      onFocus?.(e as never);
+    };
+    const handleBlur = (e: FocusEvent<HTMLElement>) => {
+      setHovered(false);
+      onBlur?.(e as never);
+    };
  
     return (
       <Comp
         ref={ref}
         href={href}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        whileTap={{ scale: 0.97 }}
+        {...rest}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        whileTap={reduceMotion || disabled ? undefined : { scale: 0.97 }}
         className={[
           "relative inline-flex items-center justify-center overflow-hidden select-none",
-          "font-body font-medium",
+          "font-body font-medium outline-none",
+          // Focus ring sits OUTSIDE the clipped shell via box-shadow offset.
+          "focus-visible:shadow-[0_0_0_2px_var(--color-white),0_0_0_4px_var(--color-primary)]",
+          disabled ? "pointer-events-none opacity-40" : "cursor-pointer",
           fullWidth ? "w-full" : "w-auto",
           className,
-        ].join(" ")}
+        ]
+          .filter(Boolean)
+          .join(" ")}
         style={{
           height: cfg.height,
           borderRadius: cornerRadius,
@@ -198,7 +254,6 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
           border: `1.5px solid ${toneColor}`,
           fontSize: cfg.fontSize,
         }}
-        {...rest}
       >
         {/* the shape: fixed position, only ever animates scale */}
         <motion.span
@@ -213,7 +268,10 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
         <motion.span
           className="relative z-10 whitespace-nowrap"
           animate={{ color: expanded ? floodedColor(tone) : toneColor }}
-          transition={{ duration: LABEL_DURATION, ease: EASE_LABEL }}
+          transition={{
+            duration: reduceMotion ? 0 : LABEL_DURATION,
+            ease: EASE_LABEL,
+          }}
         >
           {children}
         </motion.span>
