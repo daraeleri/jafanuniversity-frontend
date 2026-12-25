@@ -17,13 +17,16 @@ import {
   Languages,
   LayoutDashboard,
   LogOut,
+  Plus,
 } from "lucide-react";
 
 import type { Locale } from "@/i18n/config";
 import { locales } from "@/i18n/config";
 
 import Container from "@/components/container";
+import { Button } from "@/components/ui/Button";
 import { HoverTextSwap } from "@/components/ui/HoverTextSwap";
+import { mosaicRand } from "@/components/pages/home/mosaic";
 import MegaPanel from "@/components/ui/MegaPanel";
 import { useCurrentUser } from "@/hooks/use-current-user";
 
@@ -75,6 +78,10 @@ const AVATAR_FALLBACK = "https://i.pravatar.cc/144";
 /* ------------------------------------------------------------------ */
 
 const EASE = [0.16, 1, 0.3, 1] as const; // same expo-out as Button
+
+// Mobile menu tile cover (scattered via mosaicRand).
+const MENU_COLS = 6;
+const MENU_ROWS = 10;
 
 /* ------------------------------------------------------------------ */
 /* Country flags — tiny inline SVG circles. Drawn by hand because      */
@@ -148,6 +155,9 @@ export default function Navbar() {
   const { user } = useCurrentUser();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  // Header slides away while reading down the page, returns on scroll up.
+  const [hidden, setHidden] = useState(false);
+  const lastY = useRef(0);
   // True while a black section sits under the navbar → navbar goes black.
   const [onBlack, setOnBlack] = useState(false);
   // Which dropdown is open ("programs") — null = none.
@@ -169,7 +179,12 @@ export default function Navbar() {
   /* -------- scrolled + black-section detection -------- */
 
   const updateScrollState = useCallback(() => {
-    setScrolled(window.scrollY > 20);
+    const y = window.scrollY;
+    setScrolled(y > 20);
+    const delta = y - lastY.current;
+    if (y < 160 || delta < -6) setHidden(false);
+    else if (delta > 6) setHidden(true);
+    lastY.current = y;
 
     // Probe line = the navbar's bottom edge. The navbar is "over black"
     // when any section marked data-navbar="black" covers that line.
@@ -342,7 +357,7 @@ export default function Navbar() {
   // While the dropdown is open the navbar must always be white — even over a
   // black section (spec). Dropdown open, language card open or mobile canvas
   // open → navbar is always white (spec).
-  const forcedWhite = dropdownOpen || mobileOpen || langOpen || userOpen;
+  const forcedWhite = dropdownOpen || langOpen || userOpen;
 
   // Transparent only while pinned over the hero at the very top of the
   // page (scrollY ≤ 20). Any scroll turns the bar white with blur, except
@@ -350,17 +365,21 @@ export default function Navbar() {
   // the section and turns ink. Pages without a hero (no data-navbar="black"
   // section) get white immediately, so the bar never sits transparent
   // over white content.
-  const heroTop = !forcedWhite && onBlack && !scrolled;
-  const black = !forcedWhite && onBlack && scrolled;
-  const solidWhite = !forcedWhite && !black && !heroTop;
+  // Mobile canvas open → the bar melts into the ink canvas (white text).
+  const heroTop = !forcedWhite && !mobileOpen && onBlack && !scrolled;
+  const black = !forcedWhite && !mobileOpen && onBlack && scrolled;
+  const solidWhite = !forcedWhite && !mobileOpen && !black && !heroTop;
 
   // Text color scheme: white text while the bar is transparent over the
   // dark hero or filled ink; ink-on-white otherwise.
-  const ink = forcedWhite || !(black || heroTop);
+  const ink = !mobileOpen && (forcedWhite || !(black || heroTop));
 
   const headerClasses = [
-    "fixed top-0 left-0 z-50 w-full transition-colors duration-300",
-    forcedWhite
+    "fixed top-0 left-0 z-50 w-full transition-[background-color,transform] duration-300",
+    hidden && !forcedWhite && !mobileOpen ? "-translate-y-full" : "translate-y-0",
+    mobileOpen
+      ? "bg-transparent"
+      : forcedWhite
       ? "bg-white"
       : black
         ? "bg-ink"
@@ -384,20 +403,32 @@ export default function Navbar() {
         onMouseEnter={cancelClose}
         onMouseLeave={scheduleClose}
       >
-        <Container as="nav" className="flex items-center justify-between py-5">
+        <Container as="nav" className="flex items-center justify-between py-4">
           {/* Logo */}
           <Link
             href={`/${locale}`}
-            className={`font-heading text-xl font-bold tracking-tight transition-colors ${
+            className={`group font-heading flex items-center gap-2.5 text-xl font-bold tracking-tight transition-colors ${
               ink ? "text-ink" : "text-white"
             }`}
           >
+            {/* Mosaic mark — four tiles that shuffle colours on hover */}
+            <span
+              aria-hidden="true"
+              className="grid h-6 w-6 grid-cols-2 gap-px transition-transform duration-500 group-hover:rotate-90"
+            >
+              <span className="bg-primary" />
+              <span className={ink ? "bg-ink" : "bg-white"} />
+              <span className={ink ? "bg-ink/25" : "bg-white/30"} />
+              <span className="bg-primary/60" />
+            </span>
             {t("appName")}
           </Link>
 
           {/* Desktop Nav */}
           <div className="hidden items-center justify-center gap-8 md:flex">
-            {links.map((link) =>
+            {links
+              .filter((l) => l.key !== "apply")
+              .map((link) =>
               link.dropdown ? (
                 /* ---- dropdown trigger ---- */
                 <button
@@ -453,7 +484,8 @@ export default function Navbar() {
                   key={link.key}
                   href={link.href}
                   onMouseEnter={closeMenu}
-                  className={`font-body text-sm transition-colors ${
+                  aria-current={pathname === link.href ? "page" : undefined}
+                  className={`relative font-body text-sm transition-colors ${
                     ink
                       ? "text-ink/70 hover:text-primary"
                       : "text-white/70 hover:text-white"
@@ -465,6 +497,12 @@ export default function Navbar() {
                     // duration={200}
                     variant="word"
                   />
+                  {pathname === link.href && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -bottom-2 left-1/2 h-1 w-1 -translate-x-1/2 bg-primary"
+                    />
+                  )}
                 </Link>
               )
             )}
@@ -529,6 +567,18 @@ export default function Navbar() {
               </button>
             )}
 
+            {/* Admissions CTA (desktop) — Riot's "Sign in" pill, our way */}
+            <div className="hidden md:block">
+              <Button
+                href={`/${locale}/apply`}
+                size="sm"
+                tone={ink ? "primary" : "white"}
+                icon={<ArrowUpRight size={16} strokeWidth={2} />}
+              >
+                {t("apply")}
+              </Button>
+            </div>
+
             {/* Language Switcher — icon + current initials, opens the card */}
             <div className="relative">
               <button
@@ -551,7 +601,7 @@ export default function Navbar() {
               </button>
             </div>
 
-            {/* Mobile Hamburger */}
+            {/* Mobile toggle — "Menu / Close" label + morphing lines */}
             <button
               onClick={() => {
                 setLangOpen(false);
@@ -562,25 +612,36 @@ export default function Navbar() {
                   setMobileOpen(true);
                 }
               }}
-              className="flex flex-col gap-1.5 md:hidden"
-              aria-label="Toggle menu"
+              className={`flex items-center gap-3 md:hidden ${
+                ink ? "text-ink" : "text-white"
+              }`}
+              aria-label={mobileOpen ? t("closeMenu") : t("menu")}
               aria-expanded={mobileOpen}
             >
-              <span
-                className={`block h-0.5 w-6 transition-all duration-300 ${
-                  ink ? "bg-ink" : "bg-white"
-                } ${mobileOpen ? "translate-y-2 rotate-45" : ""}`}
-              />
-              <span
-                className={`block h-0.5 w-6 transition-all duration-300 ${
-                  ink ? "bg-ink" : "bg-white"
-                } ${mobileOpen ? "opacity-0" : ""}`}
-              />
-              <span
-                className={`block h-0.5 w-6 transition-all duration-300 ${
-                  ink ? "bg-ink" : "bg-white"
-                } ${mobileOpen ? "-translate-y-2 -rotate-45" : ""}`}
-              />
+              <span className="font-body relative h-4 overflow-hidden text-xs font-semibold uppercase tracking-widest">
+                <motion.span
+                  className="flex flex-col leading-4"
+                  animate={{ y: mobileOpen ? "-50%" : "0%" }}
+                  transition={{ duration: 0.45, ease: EASE }}
+                >
+                  <span>{t("menu")}</span>
+                  <span>{t("closeMenu").split(" ")[0]}</span>
+                </motion.span>
+              </span>
+              <span className="relative block h-3 w-6" aria-hidden="true">
+                <span
+                  className={`absolute left-0 block h-0.5 w-6 bg-current transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    mobileOpen ? "top-1/2 -translate-y-1/2 rotate-45" : "top-0"
+                  }`}
+                />
+                <span
+                  className={`absolute left-0 block h-0.5 bg-current transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    mobileOpen
+                      ? "top-1/2 w-6 -translate-y-1/2 -rotate-45"
+                      : "bottom-0 w-4"
+                  }`}
+                />
+              </span>
             </button>
           </div>
         </Container>
@@ -589,6 +650,8 @@ export default function Navbar() {
         <MegaPanel
           open={dropdownOpen}
           onClose={closeMenu}
+          previewCta={tDrop("explore")}
+          closeLabel={tDrop("close")}
           className="absolute inset-x-0 top-[72px] hidden md:block"
           scrimClassName="top-[72px] hidden md:block"
           columns={dropdownColumns.map((column) => ({
@@ -825,147 +888,260 @@ export default function Navbar() {
       </AnimatePresence>
 
       {/*
-        Mobile Menu — ancient behavior restored: fixed white overlay fading
-        in under the navbar (hamburger morphs to X to close), but with the
-        canvas's row alignment. Rows have NO background; the Programs row
-        keeps its chevron and gains an ink background only while its
-        accordion is expanded.
+        Mobile menu — full-screen ink canvas. It assembles tile by tile
+        (mosaic, scattered via mosaicRand), then the links rise out of masked
+        lines one after another. Closing dissolves the tiles back out. The
+        header sits above it (z-50) and turns white-on-ink while open.
+        Reduced motion: a plain fade, no tiles, no line reveals.
       */}
-      <div
-        className={`fixed inset-0 z-40 bg-white transition-all duration-300 md:hidden ${
-          mobileOpen
-            ? "pointer-events-auto opacity-100"
-            : "pointer-events-none opacity-0"
-        }`}
-        // inert when hidden: not focusable/tappable, hidden from a11y tree
-        inert={!mobileOpen || undefined}
-      >
-        <nav className="flex h-full flex-col gap-1 overflow-y-auto px-4 pt-24 pb-10">
-          {links.map((link) =>
-            link.dropdown ? (
-              /* ---- Programs row: ink background ONLY while expanded ---- */
-              <div
-                key={link.key}
-                className={`rounded-2xl transition-colors duration-300 ${
-                  programsExpanded ? "bg-ink text-white" : ""
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setProgramsExpanded((v) => !v)}
-                  aria-expanded={programsExpanded}
-                  className="flex w-full items-center justify-between px-5 py-5"
-                >
-                  <span className="font-heading text-xl font-bold uppercase tracking-wide">
-                    {link.label}
-                  </span>
-                  <motion.span
-                    animate={{ rotate: programsExpanded ? 180 : 0 }}
-                    transition={{ duration: 0.25, ease: EASE }}
-                    className={programsExpanded ? "text-white/70" : "text-ink/60"}
-                  >
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                      <path
-                        d="M2 5l5 5 5-5"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </motion.span>
-                </button>
-
-                <AnimatePresence initial={false}>
-                  {programsExpanded && (
-                    <motion.div
-                      key="programs-accordion"
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.35, ease: EASE }}
-                      className="overflow-hidden"
-                    >
-                      <div className="space-y-6 px-5 pb-6">
-                        {PROGRAMS_DROPDOWN.map((column) => (
-                          <div key={column.titleKey}>
-                            <p className="font-body text-xs font-medium uppercase tracking-widest text-white/40">
-                              {tDrop(column.titleKey)}
-                            </p>
-                            <ul className="mt-2 space-y-0.5">
-                              {column.items.map((item) => (
-                                <li key={item.href}>
-                                  <Link
-                                    href={
-                                      item.href === "all"
-                                        ? `/${locale}/programs`
-                                        : `/${locale}/programs/${item.href}`
-                                    }
-                                    onClick={closeMobile}
-                                    className="font-body flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-                                  >
-                                    {tDrop(item.labelKey)}
-                                    <ArrowUpRight size={14} className="text-white/40" />
-                                  </Link>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-
-                        {/* Featured CTA — same banner style as desktop */}
-                        <Link
-                          href={`/${locale}/apply`}
-                          onClick={closeMobile}
-                          className="group relative block overflow-hidden rounded-2xl bg-ink p-6 text-white"
-                        >
-                          <Image
-                            src={FEATURED_IMAGE}
-                            alt=""
-                            fill
-                            sizes="100vw"
-                            className="object-cover object-center"
-                          />
-                          <div
-                            className="ink-fade-l absolute inset-y-0 left-0 w-[72%]"
-                            aria-hidden="true"
-                          />
-                          <div
-                            className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/35 to-transparent"
-                            aria-hidden="true"
-                          />
-                          <div className="relative flex min-h-[240px] flex-col justify-end">
-                            <p className="font-body max-w-[60%] text-xs font-medium uppercase tracking-widest text-white/60">
-                              {tDrop("featuredKicker")}
-                            </p>
-                            <p className="font-heading mt-2 max-w-[60%] text-xl font-extrabold uppercase leading-tight">
-                              {tDrop("featuredTitle")}
-                            </p>
-                            <span className="font-body mt-4 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
-                              {tDrop("featuredCta")}
-                              <ArrowUpRight size={16} />
-                            </span>
-                          </div>
-                        </Link>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            key="mobile-menu"
+            className="fixed inset-0 z-40 md:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("menu")}
+            initial={reduceMotion ? { opacity: 0 } : undefined}
+            animate={reduceMotion ? { opacity: 1 } : undefined}
+            exit={reduceMotion ? { opacity: 0 } : undefined}
+            transition={{ duration: 0.3 }}
+          >
+            {/* Tiles */}
+            {reduceMotion ? (
+              <div className="absolute inset-0 bg-ink" aria-hidden="true" />
             ) : (
-              /* ---- plain row: no background, same alignment ---- */
-              <Link
-                key={link.key}
-                href={link.href}
-                onClick={closeMobile}
-                className="font-heading rounded-2xl px-5 py-5 text-xl font-bold uppercase tracking-wide text-ink transition-colors hover:text-primary"
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 grid"
+                style={{
+                  gridTemplateColumns: `repeat(${MENU_COLS}, 1fr)`,
+                  gridTemplateRows: `repeat(${MENU_ROWS}, 1fr)`,
+                }}
               >
-                {link.label}
-              </Link>
-            )
-          )}
-        </nav>
-      </div>
+                {Array.from({ length: MENU_COLS * MENU_ROWS }, (_, i) => {
+                  const r = Math.floor(i / MENU_COLS);
+                  const c = i % MENU_COLS;
+                  return (
+                    <motion.span
+                      key={i}
+                      initial={{ scale: 0 }}
+                      animate={{
+                        scale: 1.02,
+                        transition: {
+                          duration: 0.45,
+                          ease: EASE,
+                          delay: mosaicRand(r, c) * 0.35,
+                        },
+                      }}
+                      exit={{
+                        scale: 0,
+                        transition: {
+                          duration: 0.35,
+                          ease: EASE,
+                          delay: mosaicRand(r + 9, c + 3) * 0.2,
+                        },
+                      }}
+                      className="bg-ink"
+                    />
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Content */}
+            <nav
+              aria-label={t("menu")}
+              className="relative z-10 flex h-full flex-col overflow-y-auto px-4 pt-24 pb-6"
+            >
+              <ul className="flex-1">
+                {links.map((link, i) => {
+                  const rise = {
+                    initial: reduceMotion ? { opacity: 0 } : { y: "105%" },
+                    animate: reduceMotion
+                      ? { opacity: 1 }
+                      : {
+                          y: 0,
+                          transition: {
+                            duration: 0.7,
+                            ease: EASE,
+                            delay: 0.45 + i * 0.07,
+                          },
+                        },
+                    exit: { opacity: 0, transition: { duration: 0.15 } },
+                  };
+                  const num = String(i + 1).padStart(2, "0");
+                  const labelClass =
+                    "font-heading text-[clamp(2.25rem,11.5vw,3.75rem)] font-bold uppercase leading-[0.95] tracking-tight";
+
+                  return (
+                    <li
+                      key={link.key}
+                      className="overflow-hidden border-b border-white/10"
+                    >
+                      <motion.div {...rise}>
+                        {link.dropdown ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setProgramsExpanded((v) => !v)}
+                              aria-expanded={programsExpanded}
+                              className="flex w-full items-center justify-between gap-4 py-4 text-left text-white"
+                            >
+                              <span className="flex items-baseline gap-4">
+                                <span className="font-body w-6 text-xs tabular-nums text-white/40">
+                                  {num}
+                                </span>
+                                <span className={labelClass}>{link.label}</span>
+                              </span>
+                              <span className="grid h-10 w-10 shrink-0 place-items-center border border-white/25">
+                                <motion.span
+                                  animate={{ rotate: programsExpanded ? 45 : 0 }}
+                                  transition={{ duration: 0.35, ease: EASE }}
+                                  className="inline-flex"
+                                >
+                                  <Plus size={18} strokeWidth={1.75} />
+                                </motion.span>
+                              </span>
+                            </button>
+
+                            <AnimatePresence initial={false}>
+                              {programsExpanded && (
+                                <motion.div
+                                  key="programs-accordion"
+                                  initial={{ height: 0, opacity: 0 }}
+                                  animate={{ height: "auto", opacity: 1 }}
+                                  exit={{ height: 0, opacity: 0 }}
+                                  transition={{ duration: 0.45, ease: EASE }}
+                                  className="overflow-hidden"
+                                >
+                                  <div className="space-y-6 pb-6 pl-10">
+                                    {PROGRAMS_DROPDOWN.map((column) => (
+                                      <div key={column.titleKey}>
+                                        <p className="font-body text-[11px] font-semibold uppercase tracking-[0.2em] text-white/40">
+                                          {tDrop(column.titleKey)}
+                                        </p>
+                                        <ul className="mt-2">
+                                          {column.items.map((item) => (
+                                            <li key={item.href}>
+                                              <Link
+                                                href={
+                                                  item.href === "all"
+                                                    ? `/${locale}/programs`
+                                                    : `/${locale}/programs/${item.href}`
+                                                }
+                                                onClick={closeMobile}
+                                                className="font-body flex items-center justify-between py-2.5 text-lg text-white/80 active:text-white"
+                                              >
+                                                {tDrop(item.labelKey)}
+                                                <ArrowUpRight
+                                                  size={16}
+                                                  className="text-white/40"
+                                                />
+                                              </Link>
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </>
+                        ) : (
+                          <Link
+                            href={link.href}
+                            onClick={closeMobile}
+                            aria-current={pathname === link.href ? "page" : undefined}
+                            className="flex items-baseline gap-4 py-4 text-white transition-colors active:text-white/50"
+                          >
+                            <span className="font-body w-6 text-xs tabular-nums text-white/40">
+                              {num}
+                            </span>
+                            <span className={labelClass}>{link.label}</span>
+                            {pathname === link.href && (
+                              <span
+                                aria-hidden="true"
+                                className="ml-auto h-2 w-2 shrink-0 bg-white"
+                              />
+                            )}
+                          </Link>
+                        )}
+                      </motion.div>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {/* Footer row: language + CTA + mosaic accent */}
+              <motion.div
+                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  transition: { duration: 0.6, ease: EASE, delay: 0.45 + links.length * 0.07 },
+                }}
+                exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                className="mt-8"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div
+                    className="flex gap-2"
+                    role="group"
+                    aria-label={t("language")}
+                  >
+                    {locales.map((loc) => (
+                      <button
+                        key={loc}
+                        type="button"
+                        aria-pressed={locale === loc}
+                        onClick={() => {
+                          closeMobile();
+                          if (loc !== locale) switchLocale(loc);
+                        }}
+                        className={`font-body h-10 min-w-12 border px-3 text-xs font-semibold uppercase tracking-widest transition-colors ${
+                          locale === loc
+                            ? "border-white bg-white text-ink"
+                            : "border-white/25 text-white"
+                        }`}
+                      >
+                        {loc}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-6 gap-px" aria-hidden="true">
+                    {Array.from({ length: 12 }, (_, i) => (
+                      <span
+                        key={i}
+                        className={`h-3 w-3 ${
+                          mosaicRand(70, i) < 0.3
+                            ? "bg-primary"
+                            : mosaicRand(70, i) < 0.6
+                              ? "bg-white/25"
+                              : "bg-white/8"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+                <div className="mt-5">
+                  <Button
+                    href={`/${locale}/apply`}
+                    onClick={closeMobile}
+                    tone="white"
+                    size="lg"
+                    fullWidth
+                    icon={<ArrowUpRight size={18} strokeWidth={2} />}
+                  >
+                    {t("apply")}
+                  </Button>
+                </div>
+              </motion.div>
+            </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/*
         No spacer: every (public) page starts with a dark hero section that

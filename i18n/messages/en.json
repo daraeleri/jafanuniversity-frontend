@@ -35,8 +35,12 @@
       "featuredKicker": "Admissions Open",
       "featuredTitle": "Apply for Fall 2027",
       "featuredDescription": "Start your application in minutes — deadlines, requirements, and scholarships in one place.",
-      "featuredCta": "Start application"
-    }
+      "featuredCta": "Start application",
+      "explore": "Explore programme",
+      "close": "Close menu"
+    },
+    "menu": "Menu",
+    "closeMenu": "Close menu"
   },
   "home": {
     "title": "Welcome to Jafan University",

@@ -25,17 +25,23 @@
  *    open/close logic stays with the caller (see navbar).
  *  - `onItemClick(href)` is an optional extra hook after a link is clicked.
  *
+ * Hover preview (Riot-style): hovering or focusing a column item swaps the
+ * featured card to that item — kicker = its column title, title = its label,
+ * CTA = `previewCta`, link = the item — and replays the mosaic dissolve on
+ * the artwork. Leaving the columns restores the default featured content.
+ * The close (X) button sits top-right, like Riot's sheet.
+ *
  * Accessibility: scrim is decorative (aria-hidden); links are plain focus
  * targets; prefers-reduced-motion collapses all movement to opacity.
  */
 
 import Link from "next/link";
 import Image from "next/image";
+import { useState, type ReactNode } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 
 import { MosaicReveal } from "@/components/ui/MosaicReveal";
-import type { ReactNode } from "react";
 
 export type MegaPanelColumn = {
   title: string;
@@ -59,22 +65,24 @@ export type MegaPanelFeatured = {
 export interface MegaPanelProps {
   /** Whether the panel (and scrim) is shown. Animated in/out internally. */
   open: boolean;
-  /** Called on scrim click and after any item/CTA link is clicked. */
+  /** Called on scrim click, close button and after any link is clicked. */
   onClose?: () => void;
   /** Optional extra callback when a column item link is clicked. */
   onItemClick?: (href: string) => void;
   /** Data-driven link columns, revealed with a staggered cascade. */
   columns?: MegaPanelColumn[];
-  /** Riot-style featured banner rendered as the last grid cell. */
+  /** Featured banner rendered as the last grid cell. */
   featured?: MegaPanelFeatured;
+  /** CTA label shown on the featured card while previewing a hovered item. */
+  previewCta?: string;
+  /** Accessible label for the close button. */
+  closeLabel?: string;
   /** Extra custom cells appended after `featured` in the grid. */
   children?: ReactNode;
   /** Classes for the positioned panel wrapper (placement is up to you). */
   className?: string;
   /** Classes for the inner content box (max-width, padding). */
   contentClassName?: string;
-  /** Grid classes for the cell layout. Default adapts to content count. */
-  gridClassName?: string;
   /** Render the dim click-away scrim behind the panel. Default true. */
   showScrim?: boolean;
   /** Classes for the scrim (offsets, z-index, visibility breakpoints). */
@@ -83,15 +91,224 @@ export interface MegaPanelProps {
 
 const EASE = [0.16, 1, 0.3, 1] as const; // expo-out, matches Button/Navbar
 
-// Static map: Tailwind cannot see dynamically built `grid-cols-${n}` classes.
-const GRID_COLS: Record<number, string> = {
-  1: "grid-cols-1",
-  2: "grid-cols-2",
-  3: "grid-cols-3",
-  4: "grid-cols-4",
-};
-
 const DEFAULT_CONTENT = "mx-auto px-4 md:max-w-[96vw] md:px-8";
+
+type Preview = { kicker: string; title: string; href: string };
+
+/* Body is its own component so the hover-preview state resets every time
+   the panel closes (it only exists while the panel is mounted). */
+function PanelBody({
+  columns,
+  featured,
+  previewCta,
+  closeLabel,
+  contentClassName,
+  onClose,
+  handleItemClick,
+  reduceMotion,
+  children,
+}: {
+  columns: MegaPanelColumn[];
+  featured?: MegaPanelFeatured;
+  previewCta: string;
+  closeLabel: string;
+  contentClassName: string;
+  onClose?: () => void;
+  handleItemClick: (href: string) => void;
+  reduceMotion: boolean;
+  children?: ReactNode;
+}) {
+  const [preview, setPreview] = useState<Preview | null>(null);
+
+  const card = preview
+    ? {
+        kicker: preview.kicker,
+        title: preview.title,
+        description: undefined,
+        cta: previewCta,
+        href: preview.href,
+      }
+    : featured;
+
+  const template = `${columns
+    .map(() => "minmax(0,1fr)")
+    .join(" ")}${featured ? " minmax(0,1.8fr)" : ""}`;
+
+  return (
+    <div className={`relative ${contentClassName}`}>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={closeLabel}
+        className="absolute top-4 right-4 z-10 grid h-10 w-10 place-items-center border border-ink/15 text-ink transition-colors duration-300 hover:border-ink hover:bg-ink hover:text-white focus-visible:border-ink focus-visible:bg-ink focus-visible:text-white focus-visible:outline-none md:right-8"
+      >
+        <X size={18} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+
+      <div
+        className="grid gap-x-10 gap-y-8 pt-16 pb-10"
+        style={{ gridTemplateColumns: template }}
+        onMouseLeave={() => setPreview(null)}
+      >
+        {/* Link columns with staggered cascade */}
+        {columns.map((column, colIdx) => (
+          <div key={column.title}>
+            <motion.p
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.3,
+                ease: EASE,
+                delay: 0.05 + colIdx * 0.05,
+              }}
+              className="font-body bg-ink/4 px-3 py-2.5 text-xs font-bold uppercase tracking-[0.18em] text-ink"
+            >
+              {column.title}
+            </motion.p>
+
+            <ul className="mt-2">
+              {column.items.map((item, i) => (
+                <motion.li
+                  key={item.href}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.35,
+                    ease: EASE,
+                    delay: 0.08 + (colIdx * 0.06 + i * 0.04),
+                  }}
+                >
+                  <Link
+                    href={item.href}
+                    onClick={() => handleItemClick(item.href)}
+                    onMouseEnter={() =>
+                      setPreview({
+                        kicker: column.title,
+                        title: item.label,
+                        href: item.href,
+                      })
+                    }
+                    onFocus={() =>
+                      setPreview({
+                        kicker: column.title,
+                        title: item.label,
+                        href: item.href,
+                      })
+                    }
+                    className="group relative flex items-center justify-between gap-3 overflow-hidden px-3 py-3 focus-visible:outline-none"
+                  >
+                    {/* Hover bar slides in from the left */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 origin-left scale-x-0 bg-primary-50 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100"
+                    />
+                    <span className="relative flex items-baseline gap-3">
+                      <span className="font-body w-5 text-[10px] font-medium tabular-nums tracking-wider text-ink/30 transition-colors group-hover:text-primary group-focus-visible:text-primary">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span className="font-body text-sm text-ink/80 transition-colors group-hover:text-primary group-focus-visible:text-primary">
+                        {item.label}
+                      </span>
+                    </span>
+                    <ArrowUpRight
+                      size={14}
+                      className="relative text-primary opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100"
+                    />
+                  </Link>
+                </motion.li>
+              ))}
+            </ul>
+          </div>
+        ))}
+
+        {/* Featured card — swaps to the hovered item */}
+        {featured && card && (
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: EASE, delay: 0.2 }}
+          >
+            <Link
+              href={card.href}
+              onClick={() => handleItemClick(card.href)}
+              className="group relative block min-h-[320px] overflow-hidden rounded-2xl bg-ink text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              {featured.image && (
+                <>
+                  {/* Re-keyed per hovered item: the mosaic replays, so the
+                      artwork "re-assembles" tile by tile on every change. */}
+                  <MosaicReveal
+                    key={preview ? preview.href : "default"}
+                    trigger="mount"
+                    cols={8}
+                    rows={5}
+                    delay={preview ? 0 : 0.15}
+                    spread={preview ? 0.35 : 0.6}
+                    className="absolute inset-0"
+                  >
+                    <Image
+                      src={featured.image}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1280px) 640px, (min-width: 768px) 50vw, 100vw"
+                      priority
+                      className="object-cover object-center transition-transform duration-[1200ms] ease-out group-hover:scale-105"
+                    />
+                  </MosaicReveal>
+                  <div
+                    className="ink-fade-l absolute inset-y-0 left-0 w-[72%]"
+                    aria-hidden="true"
+                  />
+                  <div
+                    className="absolute inset-0 bg-linear-to-r from-ink/95 via-ink/35 to-transparent"
+                    aria-hidden="true"
+                  />
+                </>
+              )}
+
+              <div className="relative flex h-full min-h-[320px] flex-col justify-between p-8">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={preview ? preview.href : "default"}
+                    initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.25, ease: EASE }}
+                    className="flex h-full min-h-[256px] flex-col justify-between"
+                  >
+                    <p className="font-body max-w-[55%] text-xs font-medium uppercase tracking-widest text-white/60">
+                      {card.kicker}
+                    </p>
+                    <div>
+                      <p className="font-heading max-w-[55%] text-4xl font-extrabold uppercase leading-[0.95] tracking-tight xl:text-5xl">
+                        {card.title}
+                      </p>
+                      {card.description && (
+                        <p className="font-body mt-3 max-w-[50%] text-sm leading-relaxed text-white/70">
+                          {card.description}
+                        </p>
+                      )}
+                      <span className="font-body mt-6 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
+                        {card.cta}
+                        <ArrowUpRight
+                          size={16}
+                          strokeWidth={2.5}
+                          className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        />
+                      </span>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </Link>
+          </motion.div>
+        )}
+
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export function MegaPanel({
   open,
@@ -99,19 +316,15 @@ export function MegaPanel({
   onItemClick,
   columns = [],
   featured,
+  previewCta = "Explore",
+  closeLabel = "Close menu",
   children,
   className = "",
   contentClassName = DEFAULT_CONTENT,
-  gridClassName,
   showScrim = true,
   scrimClassName = "z-40",
 }: MegaPanelProps) {
   const reduceMotion = useReducedMotion() ?? false;
-
-  const cellCount = columns.length + (featured ? 1 : 0) + (children ? 1 : 0);
-  const resolvedGrid =
-    gridClassName ??
-    `grid gap-12 py-10 ${GRID_COLS[Math.min(Math.max(cellCount, 1), 4)]}`;
 
   const handleItemClick = (href: string) => {
     onClose?.();
@@ -130,13 +343,12 @@ export function MegaPanel({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3, ease: EASE }}
             onClick={onClose}
-            className={`fixed inset-0 bg-ink/20 backdrop-blur-[2px] ${scrimClassName}`}
+            className={`fixed inset-0 bg-ink/30 backdrop-blur-[3px] ${scrimClassName}`}
             aria-hidden="true"
           />
         )}
       </AnimatePresence>
 
-      {/* The panel itself */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -151,136 +363,20 @@ export function MegaPanel({
               reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.995 }
             }
             transition={{ duration: 0.35, ease: EASE }}
-            className={`overflow-hidden  border-ink/5 bg-white shadow-[0_24px_48px_-16px_rgba(24,24,24,0.18)] ${className}`}
+            className={`overflow-hidden bg-white shadow-[0_24px_48px_-16px_rgba(24,24,24,0.18)] ${className}`}
           >
-            <div className={contentClassName}>
-              <div className={resolvedGrid}>
-                {/* Link columns with staggered cascade */}
-                {columns.map((column, colIdx) => (
-                  <div key={column.title}>
-                    <motion.p
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        duration: 0.3,
-                        ease: EASE,
-                        delay: 0.05 + colIdx * 0.05,
-                      }}
-                      className="font-body text-xs font-medium uppercase tracking-widest text-ink/40"
-                    >
-                      {column.title}
-                    </motion.p>
-
-                    <ul className="mt-4 space-y-1">
-                      {column.items.map((item, i) => (
-                        <motion.li
-                          key={item.href}
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{
-                            duration: 0.35,
-                            ease: EASE,
-                            delay: 0.08 + (colIdx * 0.06 + i * 0.04),
-                          }}
-                        >
-                          <Link
-                            href={item.href}
-                            onClick={() => handleItemClick(item.href)}
-                            className="group flex items-center justify-between rounded-lg px-3 py-2 transition-colors hover:bg-primary-50"
-                          >
-                            <span className="font-body text-sm text-ink/80 transition-colors group-hover:text-primary">
-                              {item.label}
-                            </span>
-                            <ArrowUpRight
-                              size={14}
-                              className="text-primary opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-100"
-                            />
-                          </Link>
-                        </motion.li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-
-                {/* Featured CTA — Riot-style banner card */}
-                {featured && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, ease: EASE, delay: 0.2 }}
-                  >
-                    <Link
-                      href={featured.href}
-                      onClick={() => handleItemClick(featured.href)}
-                      className="group relative block min-h-[280px] overflow-hidden rounded-2xl bg-ink text-white transition-transform duration-300 hover:-translate-y-1"
-                    >
-                      {/* Artwork — full-bleed, melted into the dark side
-                          through a torn-paper edge */}
-                      {featured.image && (
-                        <>
-                          <MosaicReveal
-                            trigger="mount"
-                            cols={8}
-                            rows={6}
-                            delay={0.15}
-                            className="absolute inset-0"
-                          >
-                            <Image
-                              src={featured.image}
-                              alt=""
-                              fill
-                              sizes="(min-width: 1280px) 420px, (min-width: 768px) 33vw, 100vw"
-                              priority
-                              className="object-cover object-center"
-                            />
-                          </MosaicReveal>
-                          {/* Ink fade — smooth left-to-right dissolve, fully
-                              opaque over the text side, clear over the image */}
-                          <div
-                            className="ink-fade-l absolute inset-y-0 left-0 w-[72%]"
-                            aria-hidden="true"
-                          />
-                          {/* Gradient re-balance — keeps the text side dark
-                              without flattening the artwork */}
-                          <div
-                            className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/35 to-transparent"
-                            aria-hidden="true"
-                          />
-                        </>
-                      )}
-
-                      {/* Copy — stacked over the artwork (text side) */}
-                      <div className="relative flex h-full min-h-[280px] flex-col justify-between p-8">
-                        <p className="font-body max-w-[55%] text-xs font-medium uppercase tracking-widest text-white/60">
-                          {featured.kicker}
-                        </p>
-                        <div>
-                          <p className="font-heading max-w-[55%] text-4xl font-extrabold uppercase leading-[0.95] tracking-tight">
-                            {featured.title}
-                          </p>
-                          {featured.description && (
-                            <p className="font-body mt-3 max-w-[55%] text-sm leading-relaxed text-white/70">
-                              {featured.description}
-                            </p>
-                          )}
-                          <span className="font-body mt-6 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
-                            {featured.cta}
-                            <ArrowUpRight
-                              size={16}
-                              strokeWidth={2.5}
-                              className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                            />
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  </motion.div>
-                )}
-
-                {/* Escape hatch: any custom cells */}
-                {children}
-              </div>
-            </div>
+            <PanelBody
+              columns={columns}
+              featured={featured}
+              previewCta={previewCta}
+              closeLabel={closeLabel}
+              contentClassName={contentClassName}
+              onClose={onClose}
+              handleItemClick={handleItemClick}
+              reduceMotion={reduceMotion}
+            >
+              {children}
+            </PanelBody>
           </motion.div>
         )}
       </AnimatePresence>
