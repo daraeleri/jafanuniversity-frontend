@@ -112,6 +112,15 @@
           "duration": "3 years",
           "blurb": "Three years of original scholarship in service of the church and the world."
         }
+      },
+      "catalogue": {
+        "index": "Course catalogue",
+        "level": "Degree level",
+        "duration": "Duration",
+        "credits": "Credits",
+        "format": "Format",
+        "formatValue": "Online · FR/EN",
+        "explore": "Explore program"
       }
     },
     "impact": {
@@ -138,10 +147,11 @@
           "label": "Distinguished faculty members guiding research"
         },
         "graduates": {
-          "value": "98",
+          "value": "98%",
           "label": "Graduate employment within six months"
         }
-      }
+      },
+      "index": "Impact in numbers"
     },
     "stats": {
       "students": "Students",

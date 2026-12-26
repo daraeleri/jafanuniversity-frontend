@@ -112,6 +112,15 @@
           "duration": "3 ans",
           "blurb": "Trois ans de recherche originale au service de l'Église et du monde."
         }
+      },
+      "catalogue": {
+        "index": "Catalogue des cours",
+        "level": "Niveau de diplôme",
+        "duration": "Durée",
+        "credits": "Crédits",
+        "format": "Format",
+        "formatValue": "En ligne · FR/EN",
+        "explore": "Découvrir le programme"
       }
     },
     "impact": {
@@ -138,10 +147,11 @@
           "label": "Enseignants-chercheurs distingués"
         },
         "graduates": {
-          "value": "98",
+          "value": "98%",
           "label": "Diplômés en emploi dans les six mois"
         }
-      }
+      },
+      "index": "L'impact en chiffres"
     },
     "stats": {
       "students": "Étudiants",
