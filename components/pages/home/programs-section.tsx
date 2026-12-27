@@ -58,7 +58,7 @@ import { mosaicRand } from "@/components/pages/home/mosaic";
  *       silhouette figures rise from behind the ink edge, in order
  *       (studentOnDesk → peopleTogether → equipped → serve →
  *       graduation), the last one landing as the scroll runs out.
- *       Ghost word counter-scrolls, "NN / 05" readout tracks the
+ *       Ghost word travels in 1:1 sync with the strip, "NN / 05" readout tracks the
  *       centred level.
  *   E · EXIT — the ink band rises 50vh → 100vh and swallows the
  *       scene; the filmstrip fades with it — the program is gone.
@@ -422,9 +422,12 @@ export default function ProgramsSection({ locale }: { locale: string }) {
 
       // Distance the filmstrip must travel: its full width minus one screen.
       const distance = () => Math.max(1, track.scrollWidth - window.innerWidth);
-      // The ghost word counter-scrolls slower (parallax).
+      // The ghost word travels the SAME distance as the filmstrip (1:1
+      // sync, same duration/ease). The word is repeated so the line is
+      // always long enough to cover that distance; the min() is only a
+      // guard against ever scrolling past its end.
       const ghostDistance = () =>
-        Math.max(0, ghost.scrollWidth - window.innerWidth * 0.5);
+        Math.min(distance(), Math.max(0, ghost.scrollWidth - window.innerWidth));
 
       // The mosaic's ink tile, in section coordinates (layoutBox).
       const tileBox = () => layoutBox(inkCell, section);
@@ -1031,7 +1034,11 @@ export default function ProgramsSection({ locale }: { locale: string }) {
             className="absolute bottom-0 left-[3vw] font-heading leading-[0.8] font-extrabold tracking-tight whitespace-nowrap uppercase select-none will-change-transform"
             style={{ fontSize: GHOST_SIZE, color: GHOST_FAINT }}
           >
-            {t("title")}
+            {Array.from({ length: 4 }, (_, i) => (
+              <span key={i} className="pr-[0.5em]">
+                {t("title")}
+              </span>
+            ))}
           </div>
         </div>
 
