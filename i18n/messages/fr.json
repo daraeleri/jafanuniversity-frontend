@@ -112,16 +112,6 @@
           "duration": "3 ans",
           "blurb": "Trois ans de recherche originale au service de l'Église et du monde."
         }
-      },
-      "catalogue": {
-        "index": "Catalogue des cours",
-        "level": "Niveau de diplôme",
-        "duration": "Durée",
-        "credits": "Crédits",
-        "format": "Format",
-        "formatValue": "En ligne · FR/EN",
-        "explore": "Découvrir le programme",
-        "scroll": "Faites défiler"
       }
     },
     "impact": {
