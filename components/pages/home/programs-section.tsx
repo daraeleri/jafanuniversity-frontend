@@ -7,8 +7,6 @@ import { useTranslations } from "next-intl";
 import { motion, useMotionValue } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 
-import Container from "@/components/container";
-import { BlurReveal } from "@/components/ui/BlurReveal";
 import { Button } from "@/components/ui/Button";
 import { mosaicRand } from "@/components/pages/home/mosaic";
 
@@ -91,9 +89,7 @@ function HorizontalCatalogue({ locale }: { locale: string }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const distRef = useRef(0);
   const [height, setHeight] = useState<number | null>(null);
-  const [active, setActive] = useState(0);
   const x = useMotionValue(0);
-  const progress = useMotionValue(0);
 
   useEffect(() => {
     const update = () => {
@@ -101,9 +97,7 @@ function HorizontalCatalogue({ locale }: { locale: string }) {
       if (!el) return;
       const track = Math.max(1, el.offsetHeight - window.innerHeight);
       const p = clamp01(-el.getBoundingClientRect().top / track);
-      progress.set(p);
       x.set(-p * distRef.current);
-      setActive(Math.min(LEVELS.length - 1, Math.floor(p * LEVELS.length)));
     };
     const measure = () => {
       const tr = trackRef.current;
@@ -122,26 +116,25 @@ function HorizontalCatalogue({ locale }: { locale: string }) {
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", measure);
     };
-  }, [x, progress]);
+  }, [x]);
 
-  const cardH = "h-[calc(100svh-12rem)] min-h-[440px] max-h-[640px]";
+  const cardH = "h-[calc(100svh-18vw-9.5rem)] lg:h-[calc(100svh-13vw-9.5rem)] min-h-[420px] max-h-[640px]";
 
   return (
     <div ref={wrapRef} className="relative mt-16" style={{ height: height ?? "420vh" }}>
-      <div className="sticky top-0 flex h-svh flex-col justify-center gap-6 overflow-hidden pt-20">
-        {/* Progress bar */}
-        <div className="px-6 md:px-[4.5vw]">
-          <div className="font-body mb-3 flex items-center justify-between text-[0.7rem] tracking-[0.25em] text-ink/60 uppercase">
-            <span>{t("catalogue.index")}</span>
-            <span className="tabular-nums">
-              {String(active + 1).padStart(2, "0")} / {String(LEVELS.length).padStart(2, "0")}
-              <span className="ml-4 hidden text-ink/40 sm:inline">{t("catalogue.scroll")} →</span>
-            </span>
-          </div>
-          <div className="h-px w-full bg-ink/15">
-            <motion.div style={{ scaleX: progress }} className="h-0.5 origin-left bg-primary" />
-          </div>
-        </div>
+      <div className="sticky top-0 flex h-svh flex-col justify-center gap-5 overflow-hidden pt-20">
+        {/* Kicker + giant heading — slides left with the cards */}
+        <motion.div
+          style={{ x }}
+          className="w-max pr-6 pl-6 will-change-transform md:pl-[4.5vw]"
+        >
+          <span className="font-body text-xs font-medium tracking-[0.25em] text-ink/50 uppercase">
+            {t("kicker")}
+          </span>
+          <h2 className="font-heading mt-3 text-[clamp(4rem,18vw,17rem)] lg:text-[13vw] leading-[0.82] font-extrabold tracking-tight whitespace-nowrap text-ink uppercase">
+            {t("title")}
+          </h2>
+        </motion.div>
 
         <motion.div
           ref={trackRef}
@@ -158,12 +151,12 @@ function HorizontalCatalogue({ locale }: { locale: string }) {
                 }`}
               >
                 <Tiles seed={i * 3 + 1} />
-                <div className="relative">
+                <div className="absolute top-6 left-6 md:top-9 md:left-9">
                   <span className="font-heading text-[clamp(3.5rem,9vw,7rem)] leading-none font-extrabold tracking-tight text-white/90 tabular-nums">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                 </div>
-                <div className="pointer-events-none relative my-3 min-h-0 flex-1">
+                <div className="pointer-events-none relative mt-14 mb-3 min-h-0 flex-1 md:mt-16">
                   <Image
                     src={`/images/silhouette/${lv.img}.png`}
                     alt=""
@@ -217,50 +210,9 @@ function HorizontalCatalogue({ locale }: { locale: string }) {
 }
 
 export default function ProgramsSection({ locale }: { locale: string }) {
-  const t = useTranslations("home.programs");
 
   return (
-    <section className="relative bg-white pt-20 lg:pt-32">
-      <Container>
-        <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
-          <div className="lg:col-span-7">
-            <BlurReveal
-              as="span"
-              className="font-body text-xs font-medium tracking-[0.25em] text-ink/50 uppercase"
-              stagger={0.07}
-              duration={0.5}
-              blur={5}
-            >
-              {t("kicker")}
-            </BlurReveal>
-            <h2 className="font-heading mt-6 text-[clamp(2.5rem,6vw,5.5rem)] leading-[0.95] font-extrabold tracking-tight text-ink uppercase">
-              <BlurReveal as="span" className="block" stagger={0.1} duration={0.85} blur={16}>
-                {t("headlineTop")}
-              </BlurReveal>
-              <BlurReveal
-                as="span"
-                className="block text-primary"
-                delay={0.3}
-                stagger={0.1}
-                duration={0.85}
-                blur={16}
-              >
-                {t("headlineBottom")}
-              </BlurReveal>
-            </h2>
-          </div>
-          <div className="flex flex-col gap-6 lg:col-span-5 lg:justify-end">
-            <BlurReveal
-              className="font-body text-lg leading-relaxed text-ink/80 md:text-xl"
-              stagger={0.022}
-              duration={0.6}
-              blur={8}
-            >
-              {t("lead")}
-            </BlurReveal>
-          </div>
-        </div>
-      </Container>
+    <section className="relative bg-white">
       <HorizontalCatalogue locale={locale} />
     </section>
   );
