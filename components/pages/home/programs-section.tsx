@@ -4,20 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  AnimatePresence,
-  motion,
-  useMotionValueEvent,
-  useReducedMotion,
-  useMotionValue,
-  useTransform,
-} from "framer-motion";
+import { motion, useMotionValue } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 
 import Container from "@/components/container";
 import { BlurReveal } from "@/components/ui/BlurReveal";
 import { Button } from "@/components/ui/Button";
-import { MosaicReveal } from "@/components/ui/MosaicReveal";
+import { mosaicRand } from "@/components/pages/home/mosaic";
 
 /**
  * ProgramsSection — the course catalogue.
@@ -29,7 +22,6 @@ import { MosaicReveal } from "@/components/ui/MosaicReveal";
  * the row itself as an accordion. No scroll-jacking, no pinning.
  */
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 const LEVELS = [
   { slug: "certificate", img: "studentOnDesk", credits: null },
@@ -66,154 +58,159 @@ function Facts({ level }: { level: Level }) {
   );
 }
 
-/* Scroll choreography: first INTRO of the progress the plate grows from a
-   small ink square to full size; the remaining span is split evenly across
-   the five levels. */
-const INTRO = 0.14;
+/** Decorative corner mosaic — the section's signature, in white tints. */
+function Tiles({ seed }: { seed: number }) {
+  return (
+    <div className="pointer-events-none absolute top-0 right-0 grid w-40 grid-cols-4 sm:w-52">
+      {Array.from({ length: 12 }, (_, i) => {
+        const v = mosaicRand(seed + Math.floor(i / 4), i % 4);
+        return (
+          <span
+            key={i}
+            className={`aspect-square ${
+              v < 0.3 ? "bg-white/25" : v < 0.5 ? "bg-white/10" : v < 0.62 ? "bg-white" : ""
+            }`}
+          />
+        );
+      })}
+    </div>
+  );
+}
 
-function PinnedCatalogue({ locale }: { locale: string }) {
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+/**
+ * Vertical scroll drives a horizontal run of level cards. The wrapper's
+ * height is measured (viewport + horizontal distance) so one pixel of
+ * scroll is one pixel of travel; progress is read live from the rect so
+ * late layout shifts can't skew it.
+ */
+function HorizontalCatalogue({ locale }: { locale: string }) {
   const t = useTranslations("home.programs");
-  const reduceMotion = useReducedMotion();
-  const ref = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const distRef = useRef(0);
+  const [height, setHeight] = useState<number | null>(null);
   const [active, setActive] = useState(0);
-  // Progress is measured live from the element's rect (not cached
-  // offsets), so late layout shifts — fonts, images — can't skew it.
-  const scrollYProgress = useMotionValue(0);
+  const x = useMotionValue(0);
+  const progress = useMotionValue(0);
+
   useEffect(() => {
     const update = () => {
-      const el = ref.current;
+      const el = wrapRef.current;
       if (!el) return;
-      const track = el.offsetHeight - window.innerHeight;
-      const { top } = el.getBoundingClientRect();
-      scrollYProgress.set(Math.min(1, Math.max(0, -top / track)));
+      const track = Math.max(1, el.offsetHeight - window.innerHeight);
+      const p = clamp01(-el.getBoundingClientRect().top / track);
+      progress.set(p);
+      x.set(-p * distRef.current);
+      setActive(Math.min(LEVELS.length - 1, Math.floor(p * LEVELS.length)));
     };
-    update();
+    const measure = () => {
+      const tr = trackRef.current;
+      if (!tr) return;
+      distRef.current = Math.max(0, tr.scrollWidth - window.innerWidth);
+      setHeight(window.innerHeight + distRef.current);
+      update();
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (trackRef.current) ro.observe(trackRef.current);
     window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    window.addEventListener("resize", measure);
     return () => {
+      ro.disconnect();
       window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", measure);
     };
-  }, [scrollYProgress]);
-  const plateScale = useTransform(scrollYProgress, [0, INTRO], [reduceMotion ? 1 : 0.5, 1]);
-  const plateOpacity = useTransform(scrollYProgress, [0, INTRO * 0.6], [reduceMotion ? 1 : 0.2, 1]);
-  const barScale = useTransform(scrollYProgress, [INTRO, 1], [0, 1]);
+  }, [x, progress]);
 
-  useMotionValueEvent(scrollYProgress, "change", (v) => {
-    const p = Math.min(0.999, Math.max(0, (v - INTRO) / (1 - INTRO)));
-    setActive(Math.floor(p * LEVELS.length));
-  });
-
-  const jumpTo = (i: number) => {
-    const el = ref.current;
-    if (!el) return;
-    const track = el.offsetHeight - window.innerHeight;
-    const progress = INTRO + ((i + 0.5) / LEVELS.length) * (1 - INTRO);
-    window.scrollTo({ top: el.offsetTop + progress * track, behavior: "smooth" });
-  };
-
-  const current = LEVELS[active];
+  const cardH = "h-[calc(100svh-12rem)] min-h-[440px] max-h-[640px]";
 
   return (
-    <div ref={ref} className="relative mt-16 hidden lg:block" style={{ height: "520vh" }}>
-      <div className="sticky top-0 flex h-screen items-center pt-20">
-        <Container className="w-full">
-          <div className="grid grid-cols-12 items-center gap-16">
-            <div className="col-span-7">
-              <div className="font-body mb-3 flex items-center justify-between text-[0.7rem] tracking-[0.25em] text-ink/50 uppercase">
-                <span>{t("catalogue.index")}</span>
-                <span className="tabular-nums">
-                  {String(active + 1).padStart(2, "0")} / 05
-                </span>
-              </div>
-              <div className="relative">
-                <motion.span
-                  style={{ scaleY: barScale }}
-                  className="absolute top-0 -left-5 h-full w-0.5 origin-top bg-primary"
-                />
-                <ol className="border-t border-ink">
-                  {LEVELS.map((lv, i) => {
-                    const on = i === active;
-                    return (
-                      <li key={lv.slug} className="border-b border-ink/15">
-                        <button
-                          type="button"
-                          onClick={() => jumpTo(i)}
-                          className="group flex w-full items-baseline gap-8 py-5 text-left outline-none focus-visible:bg-primary-50"
-                        >
-                          <span className="font-body w-8 text-sm tabular-nums text-ink/40">
-                            {String(i + 1).padStart(2, "0")}
-                          </span>
-                          <span
-                            className={`font-heading flex-1 text-[clamp(2rem,4vw,3.5rem)] leading-none font-extrabold tracking-tight uppercase transition-all duration-500 ${
-                              on ? "translate-x-3 text-primary" : "text-ink/30 group-hover:text-ink/60"
-                            }`}
-                          >
-                            {t(`levels.${lv.slug}.name`)}
-                          </span>
-                          <span className="font-body text-sm text-ink/60">
-                            {t(`levels.${lv.slug}.duration`)}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            </div>
-
-            <div className="col-span-5">
-              <motion.div
-                style={{ scale: plateScale, opacity: plateOpacity }}
-                className="relative flex h-[68vh] max-h-[640px] flex-col justify-between overflow-hidden bg-ink p-8 text-white"
-              >
-                <div className="font-body flex items-center justify-between text-[0.7rem] tracking-[0.25em] text-white/50 uppercase">
-                  <span>{t("catalogue.level")}</span>
-                  <span className="tabular-nums">{String(active + 1).padStart(2, "0")} / 05</span>
-                </div>
-                <MosaicReveal
-                  key={current.slug}
-                  cols={8}
-                  rows={6}
-                  trigger="mount"
-                  className="relative my-4 min-h-0 flex-1"
-                >
-                  <div className="relative h-full w-full">
-                    <Image
-                      src={`/images/silhouette/${current.img}.png`}
-                      alt=""
-                      fill
-                      sizes="30vw"
-                      className="object-contain invert"
-                    />
-                  </div>
-                </MosaicReveal>
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={current.slug}
-                    initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
-                    transition={{ duration: 0.35, ease: EASE }}
-                    className="flex flex-col gap-5"
-                  >
-                    <p className="font-body text-base leading-relaxed text-white/80">
-                      {t(`levels.${current.slug}.blurb`)}
-                    </p>
-                    <Facts level={current} />
-                    <Link
-                      href={`/${locale}/programs/${current.slug}`}
-                      className="font-heading inline-flex items-center gap-2 self-start text-sm font-medium tracking-wide uppercase underline-offset-8 hover:underline"
-                    >
-                      {t("catalogue.explore")}
-                      <ArrowUpRight size={16} />
-                    </Link>
-                  </motion.div>
-                </AnimatePresence>
-              </motion.div>
-            </div>
+    <div ref={wrapRef} className="relative mt-16" style={{ height: height ?? "420vh" }}>
+      <div className="sticky top-0 flex h-svh flex-col justify-center gap-6 overflow-hidden pt-20">
+        {/* Progress bar */}
+        <div className="px-6 md:px-[4.5vw]">
+          <div className="font-body mb-3 flex items-center justify-between text-[0.7rem] tracking-[0.25em] text-ink/60 uppercase">
+            <span>{t("catalogue.index")}</span>
+            <span className="tabular-nums">
+              {String(active + 1).padStart(2, "0")} / {String(LEVELS.length).padStart(2, "0")}
+              <span className="ml-4 hidden text-ink/40 sm:inline">{t("catalogue.scroll")} →</span>
+            </span>
           </div>
-        </Container>
+          <div className="h-px w-full bg-ink/15">
+            <motion.div style={{ scaleX: progress }} className="h-0.5 origin-left bg-primary" />
+          </div>
+        </div>
+
+        <motion.div
+          ref={trackRef}
+          style={{ x }}
+          className="flex w-max gap-4 pr-6 pl-6 will-change-transform md:gap-6 md:pr-[4.5vw] md:pl-[4.5vw]"
+        >
+          {LEVELS.map((lv, i) => {
+            const dark = i % 2 === 1;
+            return (
+              <article
+                key={lv.slug}
+                className={`relative flex w-[84vw] shrink-0 flex-col justify-between overflow-hidden p-6 text-white sm:w-[62vw] md:p-9 lg:w-[46vw] ${cardH} ${
+                  dark ? "bg-ink" : "bg-primary"
+                }`}
+              >
+                <Tiles seed={i * 3 + 1} />
+                <div className="relative">
+                  <span className="font-heading text-[clamp(3.5rem,9vw,7rem)] leading-none font-extrabold tracking-tight text-white/90 tabular-nums">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                </div>
+                <div className="pointer-events-none relative my-3 min-h-0 flex-1">
+                  <Image
+                    src={`/images/silhouette/${lv.img}.png`}
+                    alt=""
+                    fill
+                    sizes="30vw"
+                    className="object-contain object-right invert opacity-90"
+                  />
+                </div>
+                <div className="relative flex flex-col gap-4">
+                  <h3 className="font-heading text-[clamp(2.25rem,5vw,4.25rem)] leading-[0.95] font-extrabold tracking-tight uppercase">
+                    {t(`levels.${lv.slug}.name`)}
+                  </h3>
+                  <p className="font-body max-w-md text-sm leading-relaxed text-white/80 md:text-base">
+                    {t(`levels.${lv.slug}.blurb`)}
+                  </p>
+                  <Facts level={lv} />
+                  <Link
+                    href={`/${locale}/programs/${lv.slug}`}
+                    className="font-heading inline-flex items-center gap-2 self-start text-sm font-medium tracking-wide uppercase underline-offset-8 hover:underline"
+                  >
+                    {t("catalogue.explore")}
+                    <ArrowUpRight size={16} />
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+
+          {/* Closing slot */}
+          <div
+            className={`flex w-[70vw] shrink-0 flex-col items-start justify-end gap-6 border border-ink/15 p-6 sm:w-[40vw] md:p-9 lg:w-[30vw] ${cardH}`}
+          >
+            <p className="font-heading text-[clamp(2rem,4vw,3.25rem)] leading-[0.95] font-extrabold tracking-tight text-ink uppercase">
+              {t("headlineBottom")}
+            </p>
+            <Button
+              variant="solid"
+              tone="primary"
+              radius="full"
+              size="lg"
+              href={`/${locale}/programs`}
+              icon={<ArrowUpRight size={18} />}
+            >
+              {t("cta")}
+            </Button>
+          </div>
+        </motion.div>
       </div>
     </div>
   );
@@ -221,13 +218,10 @@ function PinnedCatalogue({ locale }: { locale: string }) {
 
 export default function ProgramsSection({ locale }: { locale: string }) {
   const t = useTranslations("home.programs");
-  const reduceMotion = useReducedMotion();
-  const [active, setActive] = useState(0);
 
   return (
-    <section className="relative bg-white py-20 lg:py-32">
+    <section className="relative bg-white pt-20 lg:pt-32">
       <Container>
-        {/* ---------- Header ---------- */}
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-7">
             <BlurReveal
@@ -264,106 +258,10 @@ export default function ProgramsSection({ locale }: { locale: string }) {
             >
               {t("lead")}
             </BlurReveal>
-            <div>
-              <Button
-                variant="outline"
-                tone="ink"
-                radius="full"
-                size="lg"
-                href={`/${locale}/programs`}
-                icon={<ArrowUpRight size={18} />}
-              >
-                {t("cta")}
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* ---------- Catalogue ---------- */}
-        <div className="mt-16 grid gap-10 lg:hidden">
-          {/* Index */}
-          <div>
-            <div className="font-body mb-3 flex items-center justify-between text-[0.7rem] tracking-[0.25em] text-ink/50 uppercase">
-              <span>{t("catalogue.index")}</span>
-              <span className="tabular-nums">05</span>
-            </div>
-            <ol className="border-t border-ink">
-              {LEVELS.map((lv, i) => {
-                const on = i === active;
-                return (
-                  <li key={lv.slug} className="border-b border-ink/15">
-                    <button
-                      type="button"
-                      onMouseEnter={() => setActive(i)}
-                      onFocus={() => setActive(i)}
-                      onClick={() => setActive(i)}
-                      aria-expanded={on}
-                      className="group relative flex w-full items-baseline gap-5 py-6 text-left outline-none focus-visible:bg-primary-50 sm:gap-8 lg:py-8"
-                    >
-                      <span
-                        className={`absolute inset-y-0 left-0 w-1 origin-top bg-primary transition-transform duration-500 ${
-                          on ? "scale-y-100" : "scale-y-0"
-                        }`}
-                      />
-                      <span className="font-body w-8 pl-3 text-sm tabular-nums text-ink/40">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      <span
-                        className={`font-heading flex-1 text-[clamp(2rem,4.5vw,3.75rem)] leading-none font-extrabold tracking-tight uppercase transition-all duration-500 ${
-                          on ? "translate-x-2 text-primary" : "text-ink/35 group-hover:text-ink"
-                        }`}
-                      >
-                        {t(`levels.${lv.slug}.name`)}
-                      </span>
-                      <span className="font-body text-sm text-ink/60">
-                        {t(`levels.${lv.slug}.duration`)}
-                      </span>
-                    </button>
-
-                    {/* Mobile accordion body */}
-                    <AnimatePresence initial={false}>
-                      {on && (
-                        <motion.div
-                          key="body"
-                          initial={reduceMotion ? false : { height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
-                          transition={{ duration: 0.5, ease: EASE }}
-                          className="overflow-hidden lg:hidden"
-                        >
-                          <div className="mb-6 flex flex-col gap-6 bg-ink p-6 text-white">
-                            <div className="relative mx-auto aspect-[4/3] w-full max-w-xs">
-                              <Image
-                                src={`/images/silhouette/${lv.img}.png`}
-                                alt=""
-                                fill
-                                sizes="320px"
-                                className="object-contain invert"
-                              />
-                            </div>
-                            <p className="font-body text-base leading-relaxed text-white/80">
-                              {t(`levels.${lv.slug}.blurb`)}
-                            </p>
-                            <Facts level={lv} />
-                            <Link
-                              href={`/${locale}/programs/${lv.slug}`}
-                              className="font-heading inline-flex items-center gap-2 text-sm font-medium tracking-wide uppercase"
-                            >
-                              {t("catalogue.explore")}
-                              <ArrowUpRight size={16} />
-                            </Link>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </li>
-                );
-              })}
-            </ol>
           </div>
         </div>
       </Container>
-      <PinnedCatalogue locale={locale} />
+      <HorizontalCatalogue locale={locale} />
     </section>
   );
 }
