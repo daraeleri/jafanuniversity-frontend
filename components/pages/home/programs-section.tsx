@@ -638,7 +638,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
       tl.fromTo(
         campusImg,
         { opacity: 0 },
-        { opacity: 1, duration: 0.35, ease: "none", immediateRender: false },
+        { opacity: 0, duration: 0.35, ease: "none", immediateRender: false },
         ACT.C,
       );
       // Un-hide the ghost word only NOW — the pre-scene stays quiet
@@ -692,17 +692,6 @@ export default function ProgramsSection({ locale }: { locale: string }) {
       /* Silhouette frames — rise from behind the ink edge, 12px apart,
          in order, spread across the whole filmstrip scroll: the last
          one lands just before the section's exit. */
-      tl.fromTo(
-        gsap.utils.toArray<HTMLElement>("[data-rise]", strip),
-        { yPercent: 100 },
-        {
-          yPercent: 0,
-          duration: 0.6,
-          ease: "expo.out",
-          stagger: 0.7,
-        },
-        ACT.D + 0.45,
-      );
 
       // Cards + closing panel un-blur as they arrive (container-aware),
       // the filmstrip's equivalent of the project's BlurReveal.
@@ -1128,27 +1117,6 @@ export default function ProgramsSection({ locale }: { locale: string }) {
             className="h-full shrink-0"
             style={{ aspectRatio: `${CAMPUS.cw} / ${CAMPUS.ch}` }}
           />
-          {SILHOUETTES.map((s) => (
-            <div
-              key={s.src}
-              className="relative h-full shrink-0 overflow-hidden"
-              style={{ aspectRatio: `${s.cw} / ${s.ch}` }}
-            >
-              {/* data-rise rides the IMAGE (not a wrapper): yPercent is
-                  then a fraction of the image's own height, so the
-                  whole canvas — padding included — clears the ink. */}
-              <Image
-                data-rise
-                src={s.src}
-                alt=""
-                aria-hidden="true"
-                width={s.w}
-                height={s.h}
-                className="absolute max-w-none select-none"
-                style={cropStyle(s)}
-              />
-            </div>
-          ))}
         </div>
 
         {/* Ink band — 10vh pre-scene horizon → 50vh stage → full ink */}
@@ -1216,10 +1184,19 @@ export default function ProgramsSection({ locale }: { locale: string }) {
                   ref={i === 0 ? firstCardRef : undefined}
                   href={`/${locale}/programs/${lv.slug}`}
                   data-chapter-reveal
-                  className={`relative mx-3 my-6 flex w-[34vw] min-w-[340px] shrink-0 flex-col justify-end gap-3 overflow-hidden p-6 text-white ${
+                  className={`relative isolate mx-3 my-6 flex w-[34vw] min-w-[340px] shrink-0 flex-col justify-end gap-3 overflow-hidden p-6 text-white ${
                     i % 2 === 1 ? "border border-white/15 bg-ink" : "bg-primary"
                   }`}
                 >
+                  {/* Background silhouette — the level's figure, ghosted */}
+                  <Image
+                    src={SILHOUETTES[i % SILHOUETTES.length].src}
+                    alt=""
+                    aria-hidden="true"
+                    fill
+                    sizes="34vw"
+                    className="pointer-events-none -z-10 object-contain object-right-bottom p-4 opacity-[0.18] invert select-none"
+                  />
                   <CardTiles seed={i * 3 + 1} />
                   <span
                     data-cardpart
