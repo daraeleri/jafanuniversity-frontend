@@ -2,9 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useMotionValue,
+  useTransform,
+} from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 
 import Container from "@/components/container";
@@ -59,11 +66,163 @@ function Facts({ level }: { level: Level }) {
   );
 }
 
+/* Scroll choreography: first INTRO of the progress the plate grows from a
+   small ink square to full size; the remaining span is split evenly across
+   the five levels. */
+const INTRO = 0.14;
+
+function PinnedCatalogue({ locale }: { locale: string }) {
+  const t = useTranslations("home.programs");
+  const reduceMotion = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  // Progress is measured live from the element's rect (not cached
+  // offsets), so late layout shifts — fonts, images — can't skew it.
+  const scrollYProgress = useMotionValue(0);
+  useEffect(() => {
+    const update = () => {
+      const el = ref.current;
+      if (!el) return;
+      const track = el.offsetHeight - window.innerHeight;
+      const { top } = el.getBoundingClientRect();
+      scrollYProgress.set(Math.min(1, Math.max(0, -top / track)));
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [scrollYProgress]);
+  const plateScale = useTransform(scrollYProgress, [0, INTRO], [reduceMotion ? 1 : 0.5, 1]);
+  const plateOpacity = useTransform(scrollYProgress, [0, INTRO * 0.6], [reduceMotion ? 1 : 0.2, 1]);
+  const barScale = useTransform(scrollYProgress, [INTRO, 1], [0, 1]);
+
+  useMotionValueEvent(scrollYProgress, "change", (v) => {
+    const p = Math.min(0.999, Math.max(0, (v - INTRO) / (1 - INTRO)));
+    setActive(Math.floor(p * LEVELS.length));
+  });
+
+  const jumpTo = (i: number) => {
+    const el = ref.current;
+    if (!el) return;
+    const track = el.offsetHeight - window.innerHeight;
+    const progress = INTRO + ((i + 0.5) / LEVELS.length) * (1 - INTRO);
+    window.scrollTo({ top: el.offsetTop + progress * track, behavior: "smooth" });
+  };
+
+  const current = LEVELS[active];
+
+  return (
+    <div ref={ref} className="relative mt-16 hidden lg:block" style={{ height: "520vh" }}>
+      <div className="sticky top-0 flex h-screen items-center pt-20">
+        <Container className="w-full">
+          <div className="grid grid-cols-12 items-center gap-16">
+            <div className="col-span-7">
+              <div className="font-body mb-3 flex items-center justify-between text-[0.7rem] tracking-[0.25em] text-ink/50 uppercase">
+                <span>{t("catalogue.index")}</span>
+                <span className="tabular-nums">
+                  {String(active + 1).padStart(2, "0")} / 05
+                </span>
+              </div>
+              <div className="relative">
+                <motion.span
+                  style={{ scaleY: barScale }}
+                  className="absolute top-0 -left-5 h-full w-0.5 origin-top bg-primary"
+                />
+                <ol className="border-t border-ink">
+                  {LEVELS.map((lv, i) => {
+                    const on = i === active;
+                    return (
+                      <li key={lv.slug} className="border-b border-ink/15">
+                        <button
+                          type="button"
+                          onClick={() => jumpTo(i)}
+                          className="group flex w-full items-baseline gap-8 py-5 text-left outline-none focus-visible:bg-primary-50"
+                        >
+                          <span className="font-body w-8 text-sm tabular-nums text-ink/40">
+                            {String(i + 1).padStart(2, "0")}
+                          </span>
+                          <span
+                            className={`font-heading flex-1 text-[clamp(2rem,4vw,3.5rem)] leading-none font-extrabold tracking-tight uppercase transition-all duration-500 ${
+                              on ? "translate-x-3 text-primary" : "text-ink/30 group-hover:text-ink/60"
+                            }`}
+                          >
+                            {t(`levels.${lv.slug}.name`)}
+                          </span>
+                          <span className="font-body text-sm text-ink/60">
+                            {t(`levels.${lv.slug}.duration`)}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            </div>
+
+            <div className="col-span-5">
+              <motion.div
+                style={{ scale: plateScale, opacity: plateOpacity }}
+                className="relative flex h-[68vh] max-h-[640px] flex-col justify-between overflow-hidden bg-ink p-8 text-white"
+              >
+                <div className="font-body flex items-center justify-between text-[0.7rem] tracking-[0.25em] text-white/50 uppercase">
+                  <span>{t("catalogue.level")}</span>
+                  <span className="tabular-nums">{String(active + 1).padStart(2, "0")} / 05</span>
+                </div>
+                <MosaicReveal
+                  key={current.slug}
+                  cols={8}
+                  rows={6}
+                  trigger="mount"
+                  className="relative my-4 min-h-0 flex-1"
+                >
+                  <div className="relative h-full w-full">
+                    <Image
+                      src={`/images/silhouette/${current.img}.png`}
+                      alt=""
+                      fill
+                      sizes="30vw"
+                      className="object-contain invert"
+                    />
+                  </div>
+                </MosaicReveal>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={current.slug}
+                    initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+                    transition={{ duration: 0.35, ease: EASE }}
+                    className="flex flex-col gap-5"
+                  >
+                    <p className="font-body text-base leading-relaxed text-white/80">
+                      {t(`levels.${current.slug}.blurb`)}
+                    </p>
+                    <Facts level={current} />
+                    <Link
+                      href={`/${locale}/programs/${current.slug}`}
+                      className="font-heading inline-flex items-center gap-2 self-start text-sm font-medium tracking-wide uppercase underline-offset-8 hover:underline"
+                    >
+                      {t("catalogue.explore")}
+                      <ArrowUpRight size={16} />
+                    </Link>
+                  </motion.div>
+                </AnimatePresence>
+              </motion.div>
+            </div>
+          </div>
+        </Container>
+      </div>
+    </div>
+  );
+}
+
 export default function ProgramsSection({ locale }: { locale: string }) {
   const t = useTranslations("home.programs");
   const reduceMotion = useReducedMotion();
   const [active, setActive] = useState(0);
-  const current = LEVELS[active];
 
   return (
     <section className="relative bg-white py-20 lg:py-32">
@@ -121,9 +280,9 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         </div>
 
         {/* ---------- Catalogue ---------- */}
-        <div className="mt-16 grid gap-10 lg:mt-24 lg:grid-cols-12 lg:gap-16">
+        <div className="mt-16 grid gap-10 lg:hidden">
           {/* Index */}
-          <div className="lg:col-span-7">
+          <div>
             <div className="font-body mb-3 flex items-center justify-between text-[0.7rem] tracking-[0.25em] text-ink/50 uppercase">
               <span>{t("catalogue.index")}</span>
               <span className="tabular-nums">05</span>
@@ -202,63 +361,9 @@ export default function ProgramsSection({ locale }: { locale: string }) {
               })}
             </ol>
           </div>
-
-          {/* Desktop plate */}
-          <div className="hidden lg:col-span-5 lg:block">
-            <div className="sticky top-28">
-              <div className="relative flex aspect-[4/5] flex-col justify-between overflow-hidden bg-ink p-8 text-white">
-                <div className="font-body flex items-center justify-between text-[0.7rem] tracking-[0.25em] text-white/50 uppercase">
-                  <span>{t("catalogue.level")}</span>
-                  <span className="tabular-nums">
-                    {String(active + 1).padStart(2, "0")} / 05
-                  </span>
-                </div>
-
-                <MosaicReveal
-                  key={current.slug}
-                  cols={8}
-                  rows={6}
-                  trigger="mount"
-                  className="relative my-4 min-h-0 flex-1"
-                >
-                  <div className="relative h-full w-full">
-                    <Image
-                      src={`/images/silhouette/${current.img}.png`}
-                      alt=""
-                      fill
-                      sizes="(min-width:1024px) 30vw, 0px"
-                      className="object-contain invert"
-                    />
-                  </div>
-                </MosaicReveal>
-
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={current.slug}
-                    initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
-                    transition={{ duration: 0.35, ease: EASE }}
-                    className="flex flex-col gap-5"
-                  >
-                    <p className="font-body text-base leading-relaxed text-white/80">
-                      {t(`levels.${current.slug}.blurb`)}
-                    </p>
-                    <Facts level={current} />
-                    <Link
-                      href={`/${locale}/programs/${current.slug}`}
-                      className="font-heading inline-flex items-center gap-2 self-start text-sm font-medium tracking-wide uppercase underline-offset-8 hover:underline"
-                    >
-                      {t("catalogue.explore")}
-                      <ArrowUpRight size={16} />
-                    </Link>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
         </div>
       </Container>
+      <PinnedCatalogue locale={locale} />
     </section>
   );
 }
