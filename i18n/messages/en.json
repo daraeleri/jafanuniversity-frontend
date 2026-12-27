@@ -112,6 +112,13 @@
           "duration": "3 years",
           "blurb": "Three years of original scholarship in service of the church and the world."
         }
+      },
+      "catalogue": {
+        "duration": "Duration",
+        "credits": "Credits",
+        "format": "Format",
+        "formatValue": "Online · FR/EN",
+        "explore": "Explore program"
       }
     },
     "impact": {

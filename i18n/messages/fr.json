@@ -112,6 +112,13 @@
           "duration": "3 ans",
           "blurb": "Trois ans de recherche originale au service de l'Église et du monde."
         }
+      },
+      "catalogue": {
+        "duration": "Durée",
+        "credits": "Crédits",
+        "format": "Format",
+        "formatValue": "En ligne · FR/EN",
+        "explore": "Découvrir le programme"
       }
     },
     "impact": {

@@ -336,6 +336,37 @@ const INK_TILE_INDEX = statementTiles(3, 3).findIndex(
   (t) => t.kind === "block" && t.cls === "bg-ink",
 );
 
+/** Per-level data for the filmstrip cards (credits only where confirmed). */
+const CARD_CREDITS: Record<string, number | null> = {
+  certificate: null,
+  diploma: null,
+  bachelor: 180,
+  masters: 120,
+  doctorate: 180,
+};
+
+/** Corner mosaic — the section's signature, in white tints. */
+function CardTiles({ seed }: { seed: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute top-0 right-0 grid w-32 grid-cols-4"
+    >
+      {Array.from({ length: 12 }, (_, i) => {
+        const v = mosaicRand(seed + Math.floor(i / 4), i % 4);
+        return (
+          <span
+            key={i}
+            className={`aspect-square ${
+              v < 0.3 ? "bg-white/25" : v < 0.5 ? "bg-white/10" : v < 0.62 ? "bg-white" : ""
+            }`}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ProgramsSection({ locale }: { locale: string }) {
   const t = useTranslations("home.programs");
   const tCommon = useTranslations("common");
@@ -1177,17 +1208,66 @@ export default function ProgramsSection({ locale }: { locale: string }) {
             </div>
 
             {/* ---- One card per degree level ---- */}
-            {LEVELS.map((lv, i) => (
-              <Link
-                key={lv.slug}
-                ref={i === 0 ? firstCardRef : undefined}
-                href={`/${locale}/programs/${lv.slug}`}
-                data-chapter-reveal
-                className="relative flex h-full w-[30vw] min-w-[320px] shrink-0 flex-col justify-center gap-5 border-l border-white/15 px-8"
-              >
-                {cardBody(lv, i)}
-              </Link>
-            ))}
+            {LEVELS.map((lv, i) => {
+              const credits = CARD_CREDITS[lv.slug];
+              return (
+                <Link
+                  key={lv.slug}
+                  ref={i === 0 ? firstCardRef : undefined}
+                  href={`/${locale}/programs/${lv.slug}`}
+                  data-chapter-reveal
+                  className={`relative mx-3 my-6 flex w-[34vw] min-w-[340px] shrink-0 flex-col justify-end gap-3 overflow-hidden p-6 text-white ${
+                    i % 2 === 1 ? "border border-white/15 bg-ink" : "bg-primary"
+                  }`}
+                >
+                  <CardTiles seed={i * 3 + 1} />
+                  <span
+                    data-cardpart
+                    className="font-heading absolute top-4 left-6 text-[clamp(2.75rem,5vw,4.5rem)] leading-none font-extrabold tracking-tight text-white/90 tabular-nums"
+                  >
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h3
+                    data-cardpart
+                    className="font-heading text-[clamp(1.75rem,3vw,2.75rem)] leading-[0.95] font-extrabold tracking-tight uppercase"
+                  >
+                    {t(`levels.${lv.slug}.name`)}
+                  </h3>
+                  <p
+                    data-cardpart
+                    className="font-body max-w-[40ch] text-sm leading-relaxed text-white/80"
+                  >
+                    {t(`levels.${lv.slug}.blurb`)}
+                  </p>
+                  <dl
+                    data-cardpart
+                    className="grid grid-cols-3 gap-4 border-t border-white/20 pt-3"
+                  >
+                    {[
+                      [t("catalogue.duration"), t(`levels.${lv.slug}.duration`)],
+                      ...(credits ? [[t("catalogue.credits"), String(credits)]] : []),
+                      [t("catalogue.format"), t("catalogue.formatValue")],
+                    ].map(([k, v]) => (
+                      <div key={k}>
+                        <dt className="font-body text-[0.6rem] tracking-[0.2em] uppercase opacity-60">
+                          {k}
+                        </dt>
+                        <dd className="font-heading mt-0.5 text-base leading-tight font-medium">
+                          {v}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <span
+                    data-cardpart
+                    className="font-heading inline-flex items-center gap-2 self-start text-xs font-medium tracking-wide uppercase"
+                  >
+                    {t("catalogue.explore")}
+                    <ArrowUpRight size={14} />
+                  </span>
+                </Link>
+              );
+            })}
 
             {/* ---- Closing panel ---- */}
             <div
