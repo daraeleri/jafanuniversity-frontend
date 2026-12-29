@@ -58,7 +58,7 @@ import { mosaicRand } from "@/components/pages/home/mosaic";
  *       silhouette figures rise from behind the ink edge, in order
  *       (studentOnDesk → peopleTogether → equipped → serve →
  *       graduation), the last one landing as the scroll runs out.
- *       Ghost word counter-scrolls, "NN / 05" readout tracks the
+ *       Ghost word travels in 1:1 sync with the strip, "NN / 05" readout tracks the
  *       centred level.
  *   E · EXIT — the ink band rises 50vh → 100vh and swallows the
  *       scene; the filmstrip fades with it — the program is gone.
@@ -336,6 +336,37 @@ const INK_TILE_INDEX = statementTiles(3, 3).findIndex(
   (t) => t.kind === "block" && t.cls === "bg-ink",
 );
 
+/** Per-level data for the filmstrip cards (credits only where confirmed). */
+const CARD_CREDITS: Record<string, number | null> = {
+  certificate: null,
+  diploma: null,
+  bachelor: 180,
+  masters: 120,
+  doctorate: 180,
+};
+
+/** Corner mosaic — the section's signature, in white tints. */
+function CardTiles({ seed }: { seed: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute top-0 right-0 grid w-32 grid-cols-4"
+    >
+      {Array.from({ length: 12 }, (_, i) => {
+        const v = mosaicRand(seed + Math.floor(i / 4), i % 4);
+        return (
+          <span
+            key={i}
+            className={`aspect-square ${
+              v < 0.3 ? "bg-white/25" : v < 0.5 ? "bg-white/10" : v < 0.62 ? "bg-white" : ""
+            }`}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ProgramsSection({ locale }: { locale: string }) {
   const t = useTranslations("home.programs");
   const tCommon = useTranslations("common");
@@ -422,9 +453,12 @@ export default function ProgramsSection({ locale }: { locale: string }) {
 
       // Distance the filmstrip must travel: its full width minus one screen.
       const distance = () => Math.max(1, track.scrollWidth - window.innerWidth);
-      // The ghost word counter-scrolls slower (parallax).
+      // The ghost word travels the SAME distance as the filmstrip (1:1
+      // sync, same duration/ease). The word is repeated so the line is
+      // always long enough to cover that distance; the min() is only a
+      // guard against ever scrolling past its end.
       const ghostDistance = () =>
-        Math.max(0, ghost.scrollWidth - window.innerWidth * 0.5);
+        Math.min(distance(), Math.max(0, ghost.scrollWidth - window.innerWidth));
 
       // The mosaic's ink tile, in section coordinates (layoutBox).
       const tileBox = () => layoutBox(inkCell, section);
@@ -604,7 +638,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
       tl.fromTo(
         campusImg,
         { opacity: 0 },
-        { opacity: 1, duration: 0.35, ease: "none", immediateRender: false },
+        { opacity: 0, duration: 0.35, ease: "none", immediateRender: false },
         ACT.C,
       );
       // Un-hide the ghost word only NOW — the pre-scene stays quiet
@@ -658,17 +692,6 @@ export default function ProgramsSection({ locale }: { locale: string }) {
       /* Silhouette frames — rise from behind the ink edge, 12px apart,
          in order, spread across the whole filmstrip scroll: the last
          one lands just before the section's exit. */
-      tl.fromTo(
-        gsap.utils.toArray<HTMLElement>("[data-rise]", strip),
-        { yPercent: 100 },
-        {
-          yPercent: 0,
-          duration: 0.6,
-          ease: "expo.out",
-          stagger: 0.7,
-        },
-        ACT.D + 0.45,
-      );
 
       // Cards + closing panel un-blur as they arrive (container-aware),
       // the filmstrip's equivalent of the project's BlurReveal.
@@ -1031,7 +1054,11 @@ export default function ProgramsSection({ locale }: { locale: string }) {
             className="absolute bottom-0 left-[3vw] font-heading leading-[0.8] font-extrabold tracking-tight whitespace-nowrap uppercase select-none will-change-transform"
             style={{ fontSize: GHOST_SIZE, color: GHOST_FAINT }}
           >
-            {t("title")}
+            {Array.from({ length: 4 }, (_, i) => (
+              <span key={i} className="pr-[0.5em]">
+                {t("title")}
+              </span>
+            ))}
           </div>
         </div>
 
@@ -1090,27 +1117,6 @@ export default function ProgramsSection({ locale }: { locale: string }) {
             className="h-full shrink-0"
             style={{ aspectRatio: `${CAMPUS.cw} / ${CAMPUS.ch}` }}
           />
-          {SILHOUETTES.map((s) => (
-            <div
-              key={s.src}
-              className="relative h-full shrink-0 overflow-hidden"
-              style={{ aspectRatio: `${s.cw} / ${s.ch}` }}
-            >
-              {/* data-rise rides the IMAGE (not a wrapper): yPercent is
-                  then a fraction of the image's own height, so the
-                  whole canvas — padding included — clears the ink. */}
-              <Image
-                data-rise
-                src={s.src}
-                alt=""
-                aria-hidden="true"
-                width={s.w}
-                height={s.h}
-                className="absolute max-w-none select-none"
-                style={cropStyle(s)}
-              />
-            </div>
-          ))}
         </div>
 
         {/* Ink band — 10vh pre-scene horizon → 50vh stage → full ink */}
@@ -1170,17 +1176,75 @@ export default function ProgramsSection({ locale }: { locale: string }) {
             </div>
 
             {/* ---- One card per degree level ---- */}
-            {LEVELS.map((lv, i) => (
-              <Link
-                key={lv.slug}
-                ref={i === 0 ? firstCardRef : undefined}
-                href={`/${locale}/programs/${lv.slug}`}
-                data-chapter-reveal
-                className="relative flex h-full w-[30vw] min-w-[320px] shrink-0 flex-col justify-center gap-5 border-l border-white/15 px-8"
-              >
-                {cardBody(lv, i)}
-              </Link>
-            ))}
+            {LEVELS.map((lv, i) => {
+              const credits = CARD_CREDITS[lv.slug];
+              return (
+                <Link
+                  key={lv.slug}
+                  ref={i === 0 ? firstCardRef : undefined}
+                  href={`/${locale}/programs/${lv.slug}`}
+                  data-chapter-reveal
+                  className={`relative isolate mx-3 my-6 flex w-[34vw] min-w-[340px] shrink-0 flex-col justify-end gap-3 overflow-hidden p-6 text-white ${
+                    i % 2 === 1 ? "border border-white/15 bg-ink" : "bg-primary"
+                  }`}
+                >
+                  {/* Background silhouette — the level's figure, ghosted */}
+                  <Image
+                    src={SILHOUETTES[i % SILHOUETTES.length].src}
+                    alt=""
+                    aria-hidden="true"
+                    fill
+                    sizes="34vw"
+                    className="pointer-events-none -z-10 object-contain object-right-bottom p-4 opacity-[0.18] invert select-none"
+                  />
+                  <CardTiles seed={i * 3 + 1} />
+                  <span
+                    data-cardpart
+                    className="font-heading absolute top-4 left-6 text-[clamp(2.75rem,5vw,4.5rem)] leading-none font-extrabold tracking-tight text-white/90 tabular-nums"
+                  >
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h3
+                    data-cardpart
+                    className="font-heading text-[clamp(1.75rem,3vw,2.75rem)] leading-[0.95] font-extrabold tracking-tight uppercase"
+                  >
+                    {t(`levels.${lv.slug}.name`)}
+                  </h3>
+                  <p
+                    data-cardpart
+                    className="font-body max-w-[40ch] text-sm leading-relaxed text-white/80"
+                  >
+                    {t(`levels.${lv.slug}.blurb`)}
+                  </p>
+                  <dl
+                    data-cardpart
+                    className="grid grid-cols-3 gap-4 border-t border-white/20 pt-3"
+                  >
+                    {[
+                      [t("catalogue.duration"), t(`levels.${lv.slug}.duration`)],
+                      ...(credits ? [[t("catalogue.credits"), String(credits)]] : []),
+                      [t("catalogue.format"), t("catalogue.formatValue")],
+                    ].map(([k, v]) => (
+                      <div key={k}>
+                        <dt className="font-body text-[0.6rem] tracking-[0.2em] uppercase opacity-60">
+                          {k}
+                        </dt>
+                        <dd className="font-heading mt-0.5 text-base leading-tight font-medium">
+                          {v}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <span
+                    data-cardpart
+                    className="font-heading inline-flex items-center gap-2 self-start text-xs font-medium tracking-wide uppercase"
+                  >
+                    {t("catalogue.explore")}
+                    <ArrowUpRight size={14} />
+                  </span>
+                </Link>
+              );
+            })}
 
             {/* ---- Closing panel ---- */}
             <div
