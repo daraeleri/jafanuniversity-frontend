@@ -28,10 +28,10 @@ const MAP_ASPECT = SVG_W / SVG_H;
 
 // Timeline in ms, relative to the moment sampling finished.
 const GATHER_MS = 1600; // time particles need to form a shape
-const WORLD_HOLD = 3000; // pause: the world map stays up before scattering
+const WORLD_HOLD = 1800; // pause: the world map stays up before scattering
 const FLIGHT_MS = 800; // scatter travel time
 const TEXT_GATHER_MS = 1500; // time particles need to form the JAFAN text
-const TEXT_HOLD = 2000; // pause: the JAFAN text stays up before the hole opens
+const TEXT_HOLD = 1200; // pause: the JAFAN text stays up before the hole opens
 
 const T_WORLD = 400; // gather into the world map
 const T_SCATTER = T_WORLD + GATHER_MS + WORLD_HOLD; // scatter 3s after the map formed
@@ -115,6 +115,9 @@ function samplePoints(
   return targets;
 }
 
+/** sessionStorage key: set once the intro has played in this tab/session. */
+export const INTRO_SEEN_KEY = "jafan:intro-seen";
+
 export default function LoadingScreen() {
   const [finished, setFinished] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -122,8 +125,25 @@ export default function LoadingScreen() {
   const ringRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const doneRef = useRef(false);
+  const skipRef = useRef<(() => void) | null>(null);
+  const [canSkip, setCanSkip] = useState(true);
 
   useEffect(() => {
+    // Already played this session → never mount the intro again. The inline
+    // script in the root layout has already hidden it (no flash); here we
+    // just finish the state machine the same way a completed intro would.
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
+    } catch {
+      /* storage blocked → play it */
+    }
+    if (seen) {
+      document.documentElement.classList.add("app-loaded");
+      const id = requestAnimationFrame(() => setFinished(true));
+      return () => cancelAnimationFrame(id);
+    }
+
     const wrapper = wrapperRef.current;
     const maskLayer = maskRef.current;
     const ring = ringRef.current;
@@ -355,6 +375,8 @@ export default function LoadingScreen() {
 
     // ---------- hole reveal ----------
     const startReveal = () => {
+      if (revealAt !== null) return; // already opening (e.g. skipped)
+      setCanSkip(false);
       revealAt = performance.now();
       wrapper.style.pointerEvents = "none";
       ring.style.opacity = "1";
@@ -376,6 +398,11 @@ export default function LoadingScreen() {
       // Signal to CSS (and any listener) that the intro is over — the hero
       // title's outline → solid fill animation keys off this class.
       document.documentElement.classList.add("app-loaded");
+      try {
+        sessionStorage.setItem(INTRO_SEEN_KEY, "1");
+      } catch {
+        /* ignore */
+      }
       setFinished(true);
     };
 
@@ -493,6 +520,13 @@ export default function LoadingScreen() {
     };
     window.addEventListener("resize", onResize);
 
+    // Skip: jump straight to the hole reveal (button, Escape).
+    skipRef.current = startReveal;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") startReveal();
+    };
+    window.addEventListener("keydown", onKey);
+
     boot();
 
     return () => {
@@ -500,6 +534,8 @@ export default function LoadingScreen() {
       cancelAnimationFrame(raf);
       clearTimeout(resizeTimer);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("keydown", onKey);
+      skipRef.current = null;
       document.body.style.overflow = prevOverflow;
     };
   }, []);
@@ -511,6 +547,7 @@ export default function LoadingScreen() {
       ref={wrapperRef}
       role="status"
       aria-label="Loading Jafan University"
+      data-loading-screen
       className="fixed inset-0 z-[100]"
     >
       {/* Ink layer that gets the growing circular hole punched through it */}
@@ -525,6 +562,17 @@ export default function LoadingScreen() {
           className="block h-full w-full"
         />
       </div>
+      {/* Skip — always available; hidden once the hole is opening */}
+      {canSkip && (
+        <button
+          type="button"
+          onClick={() => skipRef.current?.()}
+          className="font-body absolute right-4 bottom-4 z-10 flex items-center gap-2 border border-white/25 px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-white/80 transition-colors hover:border-white hover:bg-white hover:text-ink focus-visible:border-white focus-visible:bg-white focus-visible:text-ink focus-visible:outline-none md:right-8 md:bottom-8"
+        >
+          Skip
+          <span aria-hidden="true">→</span>
+        </button>
+      )}
       {/* Thin ring riding the edge of the hole (kept outside the mask) */}
       <div
         ref={ringRef}

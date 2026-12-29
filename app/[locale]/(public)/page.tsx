@@ -47,17 +47,33 @@ export default async function HomePage({
         {/* -------------------------------------------------------------- */}
         {/* Copy — right column from lg up, over the globe below lg.         */}
         {/* -------------------------------------------------------------- */}
-        <Container className="relative z-10 flex w-full flex-col justify-center py-24 lg:py-0">
+        <Container className="relative z-10 flex w-full flex-col justify-center pt-24 pb-44 lg:py-0">
           <div className="text-white lg:ml-auto lg:w-[52%] lg:max-w-[640px] xl:w-[48%]">
-            <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight [text-shadow:0_2px_28px_rgba(24,24,24,0.9)] lg:[text-shadow:0_2px_28px_rgba(24,24,24,0.65)] sm:text-5xl md:text-6xl lg:text-7xl">
+            {/* Eyebrow — small label above the headline */}
+            <p
+              className="hero-rise font-body mb-6 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.2em] text-white/70"
+              style={{ "--d": "0s" } as React.CSSProperties}
+            >
+              <span aria-hidden="true" className="grid h-3 w-3 grid-cols-2 gap-px">
+                <span className="bg-primary" />
+                <span className="bg-white" />
+                <span className="bg-white/30" />
+                <span className="bg-primary/60" />
+              </span>
+              {t("hero.eyebrow")}
+            </p>
+            <h1 style={{ "--d": "0.08s" } as React.CSSProperties} className="hero-rise font-heading text-4xl leading-[1.05] font-bold tracking-tight [text-shadow:0_2px_28px_rgba(24,24,24,0.9)] lg:[text-shadow:0_2px_28px_rgba(24,24,24,0.65)] sm:text-5xl md:text-6xl lg:text-7xl">
               {t("hero.title")}
             </h1>
 
-            <p className="font-body mt-5 max-w-md text-sm leading-relaxed text-white/85 [text-shadow:0_1px_14px_rgba(24,24,24,0.95)] md:text-base lg:text-white/60">
+            <p style={{ "--d": "0.18s" } as React.CSSProperties} className="hero-rise font-body mt-5 max-w-md text-sm leading-relaxed text-white/85 [text-shadow:0_1px_14px_rgba(24,24,24,0.95)] md:text-base lg:text-white/60">
               {t("hero.subtitle")}
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <div
+              style={{ "--d": "0.28s" } as React.CSSProperties}
+              className="hero-rise mt-8 flex flex-wrap items-center gap-4"
+            >
               <Button
                 variant="solid"
                 tone="white"
@@ -81,6 +97,32 @@ export default async function HomePage({
             </div>
           </div>
         </Container>
+
+        {/* Stat strip — three figures on hairlines (United Carriers-style) */}
+        <div
+          style={{ "--d": "0.4s" } as React.CSSProperties}
+          className="hero-rise absolute inset-x-0 bottom-0 z-10"
+        >
+          <Container>
+            <dl className="grid grid-cols-3 border-t border-white/15">
+              {(
+                t.raw("hero.stats") as { value: string; label: string }[]
+              ).map((stat, i) => (
+                <div
+                  key={stat.label}
+                  className={`py-5 md:py-7 ${i > 0 ? "border-l border-white/15 pl-4 md:pl-8" : ""}`}
+                >
+                  <dd className="font-heading text-2xl font-bold tracking-tight text-white md:text-5xl">
+                    {stat.value}
+                  </dd>
+                  <dt className="font-body mt-1 text-[11px] leading-snug text-white/55 md:text-sm">
+                    {stat.label}
+                  </dt>
+                </div>
+              ))}
+            </dl>
+          </Container>
+        </div>
       </section>
 
       {/* =========== IMPACT SECTION ========== */}

@@ -144,10 +144,12 @@ function StatRow({
   value,
   label,
   locale,
+  index,
 }: {
   value: string;
   label: string;
   locale: string;
+  index: number;
 }) {
   return (
     <motion.div
@@ -155,9 +157,14 @@ function StatRow({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-8% 0px" }}
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      className="border-t border-ink/15 pt-6 "
+      className="group relative border-t border-ink/15 pt-6"
     >
-      <p className="font-heading text-6xl leading-none font-extrabold tracking-tight text-ink tabular-nums sm:text-7xl lg:text-8xl xl:text-[7.5rem]">
+      {/* Hairline that draws in primary on hover — ledger rule */}
+      <span className="absolute -top-px left-0 h-px w-full origin-left scale-x-0 bg-primary transition-transform duration-700 ease-out group-hover:scale-x-100" />
+      <span className="font-body absolute top-6 right-0 text-xs tabular-nums tracking-[0.2em] text-ink/35">
+        {String(index + 1).padStart(2, "0")}
+      </span>
+      <p className="font-heading text-6xl leading-none font-extrabold tracking-tight text-ink tabular-nums transition-colors duration-500 group-hover:text-primary sm:text-7xl lg:text-8xl xl:text-[7.5rem]">
         <CountUp value={value} locale={locale} />
       </p>
       {/* Label follows the count-up: the number lands in ~1s, so the
@@ -214,6 +221,18 @@ export default function ImpactSection({ locale }: { locale: string }) {
               </motion.div>
 
               <div className="absolute inset-0 bg-linear-to-t from-white via-white/20 to-transparent" />
+
+              {/* Academic plate caption — like a figure legend */}
+              <motion.p
+                initial={reduceMotion ? false : { opacity: 0, x: -12 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.8, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                className="font-body absolute top-4 left-2 z-2 flex items-center gap-3 text-[0.65rem] tracking-[0.2em] text-ink/60 uppercase sm:text-xs"
+              >
+                <span className="h-px w-8 bg-primary" />
+                {t("imageCaption")}
+              </motion.p>
 
               {/* Mosaic — bottom-anchored grid of PERFECT squares (every
                   cell is aspect-square, so tile size = column width)
@@ -298,7 +317,7 @@ export default function ImpactSection({ locale }: { locale: string }) {
               light blur, fast so it is legible early. */}
           <BlurReveal
             as="span"
-            className="font-body text-xs font-medium tracking-[0.25em] text-ink/50 uppercase lg:text-right"
+            className="font-body text-xs font-medium tracking-[0.25em] text-ink/50 uppercase before:mr-3 before:inline-block before:size-2 before:bg-primary before:align-middle lg:text-right"
             stagger={0.07}
             duration={0.5}
             blur={5}
@@ -311,7 +330,7 @@ export default function ImpactSection({ locale }: { locale: string }) {
               para 2 starts as para 1 is ~halfway resolved. */}
           <div className="flex flex-col gap-6">
             <BlurReveal
-              className="font-body text-lg leading-relaxed text-ink/80 text-justify md:text-xl"
+              className="font-body text-lg leading-relaxed text-ink/80 text-pretty md:text-xl"
               stagger={0.022}
               delay={0.1}
               duration={0.6}
@@ -320,7 +339,7 @@ export default function ImpactSection({ locale }: { locale: string }) {
               {t("lead")}
             </BlurReveal>
             <BlurReveal
-              className="font-body text-lg leading-relaxed text-ink text-justify md:text-xl"
+              className="font-body text-lg leading-relaxed text-ink text-pretty md:text-xl"
               stagger={0.022}
               delay={0.35}
               duration={0.6}
@@ -345,8 +364,11 @@ export default function ImpactSection({ locale }: { locale: string }) {
 
           {/* Stats ledger — grows the right column so the left rail pins */}
           <div className="mt-6 lg:mt-auto">
+            <p className="font-body mb-2 text-[0.7rem] tracking-[0.25em] text-primary uppercase">
+              {t("index")}
+            </p>
             <BlurReveal
-              className="font-body mb-4 text-sm text-ink/60"
+              className="font-body mb-6 text-sm text-ink/60"
               stagger={0.04}
               duration={0.55}
               blur={6}
@@ -354,9 +376,10 @@ export default function ImpactSection({ locale }: { locale: string }) {
               {t("statsCaption")}
             </BlurReveal>
             <div className="flex flex-col gap-12">
-              {stats.map((s) => (
+              {stats.map((s, i) => (
                 <StatRow
                   key={s.label}
+                  index={i}
                   value={s.value}
                   label={s.label}
                   locale={locale}

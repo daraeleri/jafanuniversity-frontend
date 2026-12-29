@@ -47,10 +47,26 @@
     "subtitle": "Academic excellence and innovation to shape the leaders of tomorrow.",
     "hero": {
       "title": "Your future starts here",
-      "subtitle": "Discover our academic programs, distinguished faculty, and a vibrant campus dedicated to your success.",
+      "subtitle": "Study fully online, from anywhere in the world. Discover our programs, distinguished faculty and a community dedicated to your success.",
       "ctaPrimary": "See our programs",
       "ctaSecondary": "Learn more",
-      "imageAlt": "Graduate in cap and gown holding a diploma"
+      "imageAlt": "Graduate in cap and gown holding a diploma",
+      "eyebrow": "100% online · Worldwide · Bilingual",
+      "stats": [
+        {
+          "value": "60",
+          "label": "Degree programs"
+        },
+        {
+          "value": "399",
+          "label": "Faculty members"
+        },
+        {
+          "value": "98%",
+          "label": "Employed within six months"
+        }
+      ],
+      "scroll": "Scroll"
     },
     "viewAll": "View all",
     "programs": {
@@ -96,6 +112,13 @@
           "duration": "3 years",
           "blurb": "Three years of original scholarship in service of the church and the world."
         }
+      },
+      "catalogue": {
+        "duration": "Duration",
+        "credits": "Credits",
+        "format": "Format",
+        "formatValue": "Online · FR/EN",
+        "explore": "Explore program"
       }
     },
     "impact": {
@@ -122,10 +145,11 @@
           "label": "Distinguished faculty members guiding research"
         },
         "graduates": {
-          "value": "98",
+          "value": "98%",
           "label": "Graduate employment within six months"
         }
-      }
+      },
+      "index": "Impact in numbers"
     },
     "stats": {
       "students": "Students",

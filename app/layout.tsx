@@ -32,8 +32,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${nohemi.variable} ${nohemiMedium.variable} ${rubik.variable} ${rubikItalic.variable} h-full antialiased`}
     >
+      <head>
+        {/* Runs before first paint: if the intro already played this session,
+            hide it immediately (no ink flash) and mark the page as loaded. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'try{if(sessionStorage.getItem("jafan:intro-seen")==="1"){var d=document.documentElement;d.classList.add("skip-intro","app-loaded")}}catch(e){}',
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col font-body">
         <LenisProvider>{children}</LenisProvider>
       </body>

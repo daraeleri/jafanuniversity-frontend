@@ -208,3 +208,35 @@ html.lenis body {
     rgb(24 24 24 / 0) 76%
   );
 }
+
+/* Intro already played this session — set by the inline script in the root
+   layout before first paint, so the loader never flashes on return visits. */
+.skip-intro [data-loading-screen] {
+  display: none !important;
+}
+
+/* Hero entrance — rises in once the intro is over (.app-loaded). The long
+   base delay is the safety net if the class never lands. */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-rise {
+  animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(12s + var(--d, 0s));
+}
+.app-loaded .hero-rise {
+  animation-delay: var(--d, 0s);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise,
+  .app-loaded .hero-rise {
+    animation: none;
+  }
+}
