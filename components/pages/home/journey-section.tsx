@@ -119,7 +119,7 @@ export default function JourneySection({ locale }: { locale: string }) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-10% 0px" }}
                 transition={{ duration: 0.8, ease: EASE }}
-                className="group relative grid grid-cols-[6rem_1fr] md:grid-cols-[10rem_1fr] gap-x-6 gap-y-3 border-t border-white/25 py-10 first:border-t-0 first:pt-0 sm:gap-x-10 lg:py-14"
+                className="group relative grid grid-cols-[6rem_1fr] md:grid-cols-[7.5rem_1fr] lg:grid-cols-[10rem_1fr] gap-x-6 gap-y-3 border-t border-white/25 py-10 first:border-t-0 first:pt-0 sm:gap-x-10 lg:py-14"
               >
                 <span className="font-heading row-span-3 text-[clamp(3.5rem,6.5vw,6.5rem)] leading-[0.8] font-extrabold tracking-tight text-white/25 tabular-nums transition-colors duration-500 group-hover:text-white">
                   {String(i + 1).padStart(2, "0")}
