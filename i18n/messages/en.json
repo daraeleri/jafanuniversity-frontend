@@ -156,6 +156,49 @@
       "programs": "Programs",
       "faculty": "Faculty",
       "graduates": "Graduates"
+    },
+    "journey": {
+      "kicker": "Your path",
+      "headlineTop": "From first click.",
+      "headlineBottom": "To final degree.",
+      "lead": "Four clear milestones, the same for every student, wherever you study from. You always know where you stand and what comes next.",
+      "cta": "Start your application",
+      "verify": "Verify a diploma",
+      "steps": {
+        "apply": {
+          "title": "Apply online",
+          "body": "Complete your application from anywhere in the world, in French or English, and upload your documents securely.",
+          "chips": [
+            "100% online",
+            "FR / EN"
+          ]
+        },
+        "review": {
+          "title": "Admissions review",
+          "body": "The academic team reviews your file and confirms your level and program, so you start in the right place.",
+          "chips": [
+            "Certificate to Doctorate",
+            "One student record"
+          ]
+        },
+        "study": {
+          "title": "Study and be assessed",
+          "body": "Follow your courses online with credits that never get lost between faculties. Your grade is built from continuous work, attendance and the final exam.",
+          "chips": [
+            "30% continuous",
+            "10% attendance",
+            "60% exam"
+          ]
+        },
+        "graduate": {
+          "title": "Graduate and be verified",
+          "body": "Receive your degree, and let anyone confirm it online in seconds with your diploma verification.",
+          "chips": [
+            "Verifiable diploma",
+            "LMD credits"
+          ]
+        }
+      }
     }
   },
   "programs": {

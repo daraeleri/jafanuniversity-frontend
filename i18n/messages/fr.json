@@ -156,6 +156,49 @@
       "programs": "Programmes",
       "faculty": "Corps professoral",
       "graduates": "Diplômés"
+    },
+    "journey": {
+      "kicker": "Votre parcours",
+      "headlineTop": "Du premier clic.",
+      "headlineBottom": "Au diplôme final.",
+      "lead": "Quatre étapes claires, les mêmes pour chaque étudiant, d'où que vous étudiiez. Vous savez toujours où vous en êtes et ce qui vient ensuite.",
+      "cta": "Commencer ma candidature",
+      "verify": "Vérifier un diplôme",
+      "steps": {
+        "apply": {
+          "title": "Candidatez en ligne",
+          "body": "Complétez votre candidature depuis n'importe où dans le monde, en français ou en anglais, et téléversez vos documents en toute sécurité.",
+          "chips": [
+            "100 % en ligne",
+            "FR / EN"
+          ]
+        },
+        "review": {
+          "title": "Étude du dossier",
+          "body": "L'équipe académique examine votre dossier et confirme votre niveau et votre programme, pour que vous commenciez au bon endroit.",
+          "chips": [
+            "Du certificat au doctorat",
+            "Un seul dossier étudiant"
+          ]
+        },
+        "study": {
+          "title": "Étudiez et soyez évalué",
+          "body": "Suivez vos cours en ligne, avec des crédits qui ne se perdent jamais entre facultés. Votre note combine contrôle continu, assiduité et examen final.",
+          "chips": [
+            "30 % contrôle continu",
+            "10 % assiduité",
+            "60 % examen"
+          ]
+        },
+        "graduate": {
+          "title": "Diplômez-vous et soyez vérifié",
+          "body": "Recevez votre diplôme, et laissez quiconque le confirmer en ligne en quelques secondes grâce à la vérification des diplômes.",
+          "chips": [
+            "Diplôme vérifiable",
+            "Crédits LMD"
+          ]
+        }
+      }
     }
   },
   "programs": {
