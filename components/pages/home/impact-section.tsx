@@ -228,7 +228,7 @@ export default function ImpactSection({ locale }: { locale: string }) {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.8, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                className="font-body absolute top-4 left-2 z-2 flex items-center gap-3 text-[0.65rem] tracking-[0.2em] text-ink/60 uppercase sm:text-xs"
+                className="font-body absolute top-4 left-2 z-2 flex max-w-[85%] items-center gap-3 bg-white/85 py-1 pr-2 text-[0.65rem] tracking-[0.2em] text-ink/60 uppercase sm:text-xs"
               >
                 <span className="h-px w-8 bg-primary" />
                 {t("imageCaption")}

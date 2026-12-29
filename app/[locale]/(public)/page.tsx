@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import Container from "@/components/container";
 import ImpactSection from "@/components/pages/home/impact-section";
 import ProgramsSection from "@/components/pages/home/programs-section";
+import JourneySection from "@/components/pages/home/journey-section";
 import ParticleGlobe from "@/components/particle-globe";
 
 export default async function HomePage({
@@ -131,7 +132,8 @@ export default async function HomePage({
       {/* =========== PROGRAMS SECTION — horizontal filmstrip ========== */}
       <ProgramsSection locale={locale} />
 
-      {/*  */}
+      {/* =========== JOURNEY SECTION ========== */}
+      <JourneySection locale={locale} />
     </>
   );
 }
