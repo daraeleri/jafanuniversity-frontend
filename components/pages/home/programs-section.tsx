@@ -240,24 +240,6 @@ function cropStyle(s: Silhouette): CSSProperties {
   };
 }
 
-/**
- * Square tile fit for a silhouette: scale the 512×512 canvas so its
- * PAINTED content box (cx/cy/cw/ch) fits inside the tile and centred.
- * The canvases carry transparent padding and the figure sits off-centre
- * (cy is 0 or 55), so a plain `object-contain` would leave the figure
- * lopsided once the tile is rotated. Percentages resolve against the
- * square tile (width === height), so scaling stays undistorted.
- */
-function tileFitStyle(s: Silhouette): CSSProperties {
-  const box = Math.max(s.cw, s.ch); // fit the content, not the canvas
-  return {
-    width: `${(s.w / box) * 100}%`,
-    height: `${(s.h / box) * 100}%`,
-    left: `${50 - ((s.cx + s.cw / 2) / box) * 100}%`,
-    top: `${50 - ((s.cy + s.ch / 2) / box) * 100}%`,
-  };
-}
-
 /** Distance from the viewport top to the white/ink horizon (px). */
 const horizonPx = (vh: number) => (window.innerHeight * vh) / 100;
 
@@ -823,65 +805,6 @@ export default function ProgramsSection({ locale }: { locale: string }) {
     return () => ctx.revert();
   }, [mode]);
 
-  /** Shared card innards — number, icon chip, name, duration pill,
-      one-liner. No hover states: the cards read as chapters, not
-      buttons. `blur` (vertical stack) reveals the text with the
-      project's word-by-word BlurReveal; desktop cards blur in via
-      data-cardpart. */
-  const cardBody = (lv: Level, i: number, blur = false) => (
-    <>
-      <span
-        data-cardpart
-        className="font-body text-[11px] tracking-[0.3em] text-white/35"
-      >
-        {String(i + 1).padStart(2, "0")}
-      </span>
-      <span
-        data-cardpart
-        className="grid aspect-square w-14 shrink-0 place-items-center border border-white/25 text-white/70"
-      >
-        <lv.Icon size={22} strokeWidth={1.5} />
-      </span>
-      {blur ? (
-        <BlurReveal
-          as="h3"
-          className="font-heading text-2xl leading-tight font-bold uppercase text-white"
-          stagger={0.05}
-        >
-          {t(`levels.${lv.slug}.name`)}
-        </BlurReveal>
-      ) : (
-        <h3
-          data-cardpart
-          className="font-heading text-2xl leading-tight font-bold uppercase text-white"
-        >
-          {t(`levels.${lv.slug}.name`)}
-        </h3>
-      )}
-      <span
-        data-cardpart
-        className="self-start bg-primary px-2.5 py-1 font-body text-[10px] font-medium tracking-[0.22em] text-white uppercase"
-      >
-        {t(`levels.${lv.slug}.duration`)}
-      </span>
-      {blur ? (
-        <BlurReveal
-          className="font-body max-w-[34ch] text-sm leading-relaxed text-white/55"
-          stagger={0.02}
-        >
-          {t(`levels.${lv.slug}.blurb`)}
-        </BlurReveal>
-      ) : (
-        <p
-          data-cardpart
-          className="font-body max-w-[34ch] text-sm leading-relaxed text-white/55"
-        >
-          {t(`levels.${lv.slug}.blurb`)}
-        </p>
-      )}
-    </>
-  );
-
   /* Closing CTA pair. `tone="white"` for the desktop filmstrip (sits on
      ink), `tone="ink"` for the mobile stack (sits back on white). */
   const buttons = (tone: "white" | "ink") => (
@@ -1011,6 +934,82 @@ export default function ProgramsSection({ locale }: { locale: string }) {
   /* ==================================================================== */
   /* DESKTOP — pinned 5-act chapter                                        */
   /* ==================================================================== */
+  /** One level card — blue / ink, ghost silhouette behind. `desktop` =
+      filmstrip slot (fixed width, chapter reveal); otherwise a grid cell. */
+  const renderCard = (lv: Level, i: number, desktop: boolean) => {
+    const credits = CARD_CREDITS[lv.slug];
+    return (
+    <Link
+      key={lv.slug}
+      ref={desktop && i === 0 ? firstCardRef : undefined}
+      href={`/${locale}/programs/${lv.slug}`}
+      {...(desktop ? { "data-chapter-reveal": true } : { "data-vanim": true })}
+      className={`relative isolate flex flex-col justify-end gap-3 overflow-hidden p-6 text-white ${
+          desktop
+            ? "mx-3 my-6 w-[34vw] min-w-[340px] shrink-0"
+            : "min-h-[26rem] sm:p-8 sm:[&:last-child]:col-span-2"
+        } ${
+        i % 2 === 1 ? "border border-white/15 bg-ink" : "bg-primary"
+      }`}
+    >
+      {/* Background silhouette — the level's figure, ghosted */}
+      <Image
+        src={SILHOUETTES[i % SILHOUETTES.length].src}
+        alt=""
+        aria-hidden="true"
+        fill
+        sizes="34vw"
+        className="pointer-events-none -z-10 object-contain object-right-bottom p-4 opacity-[0.18] invert select-none"
+      />
+      <CardTiles seed={i * 3 + 1} />
+      <span
+        data-cardpart
+        className="font-heading absolute top-4 left-6 text-[clamp(2.75rem,5vw,4.5rem)] leading-none font-extrabold tracking-tight text-white/90 tabular-nums"
+      >
+        {String(i + 1).padStart(2, "0")}
+      </span>
+      <h3
+        data-cardpart
+        className="font-heading text-[clamp(1.75rem,3vw,2.75rem)] leading-[0.95] font-extrabold tracking-tight uppercase"
+      >
+        {t(`levels.${lv.slug}.name`)}
+      </h3>
+      <p
+        data-cardpart
+        className="font-body max-w-[40ch] text-sm leading-relaxed text-white/80"
+      >
+        {t(`levels.${lv.slug}.blurb`)}
+      </p>
+      <dl
+        data-cardpart
+        className="flex flex-wrap gap-x-6 gap-y-2 border-t border-white/20 pt-3"
+      >
+        {[
+          [t("catalogue.duration"), t(`levels.${lv.slug}.duration`)],
+          ...(credits ? [[t("catalogue.credits"), String(credits)]] : []),
+          [t("catalogue.format"), t("catalogue.formatValue")],
+        ].map(([k, v]) => (
+          <div key={k}>
+            <dt className="font-body text-[0.6rem] tracking-[0.2em] uppercase opacity-60">
+              {k}
+            </dt>
+            <dd className="font-heading mt-0.5 text-base leading-tight font-medium whitespace-nowrap">
+              {v}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <span
+        data-cardpart
+        className="font-heading inline-flex items-center gap-2 self-start text-xs font-medium tracking-wide uppercase"
+      >
+        {t("catalogue.explore")}
+        <ArrowUpRight size={14} />
+      </span>
+    </Link>
+    );
+  };
+
   if (mode === "horizontal") {
     return (
       <section
@@ -1176,75 +1175,7 @@ export default function ProgramsSection({ locale }: { locale: string }) {
             </div>
 
             {/* ---- One card per degree level ---- */}
-            {LEVELS.map((lv, i) => {
-              const credits = CARD_CREDITS[lv.slug];
-              return (
-                <Link
-                  key={lv.slug}
-                  ref={i === 0 ? firstCardRef : undefined}
-                  href={`/${locale}/programs/${lv.slug}`}
-                  data-chapter-reveal
-                  className={`relative isolate mx-3 my-6 flex w-[34vw] min-w-[340px] shrink-0 flex-col justify-end gap-3 overflow-hidden p-6 text-white ${
-                    i % 2 === 1 ? "border border-white/15 bg-ink" : "bg-primary"
-                  }`}
-                >
-                  {/* Background silhouette — the level's figure, ghosted */}
-                  <Image
-                    src={SILHOUETTES[i % SILHOUETTES.length].src}
-                    alt=""
-                    aria-hidden="true"
-                    fill
-                    sizes="34vw"
-                    className="pointer-events-none -z-10 object-contain object-right-bottom p-4 opacity-[0.18] invert select-none"
-                  />
-                  <CardTiles seed={i * 3 + 1} />
-                  <span
-                    data-cardpart
-                    className="font-heading absolute top-4 left-6 text-[clamp(2.75rem,5vw,4.5rem)] leading-none font-extrabold tracking-tight text-white/90 tabular-nums"
-                  >
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <h3
-                    data-cardpart
-                    className="font-heading text-[clamp(1.75rem,3vw,2.75rem)] leading-[0.95] font-extrabold tracking-tight uppercase"
-                  >
-                    {t(`levels.${lv.slug}.name`)}
-                  </h3>
-                  <p
-                    data-cardpart
-                    className="font-body max-w-[40ch] text-sm leading-relaxed text-white/80"
-                  >
-                    {t(`levels.${lv.slug}.blurb`)}
-                  </p>
-                  <dl
-                    data-cardpart
-                    className="grid grid-cols-3 gap-4 border-t border-white/20 pt-3"
-                  >
-                    {[
-                      [t("catalogue.duration"), t(`levels.${lv.slug}.duration`)],
-                      ...(credits ? [[t("catalogue.credits"), String(credits)]] : []),
-                      [t("catalogue.format"), t("catalogue.formatValue")],
-                    ].map(([k, v]) => (
-                      <div key={k}>
-                        <dt className="font-body text-[0.6rem] tracking-[0.2em] uppercase opacity-60">
-                          {k}
-                        </dt>
-                        <dd className="font-heading mt-0.5 text-base leading-tight font-medium">
-                          {v}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <span
-                    data-cardpart
-                    className="font-heading inline-flex items-center gap-2 self-start text-xs font-medium tracking-wide uppercase"
-                  >
-                    {t("catalogue.explore")}
-                    <ArrowUpRight size={14} />
-                  </span>
-                </Link>
-              );
-            })}
+            {LEVELS.map((lv, i) => renderCard(lv, i, true))}
 
             {/* ---- Closing panel ---- */}
             <div
@@ -1328,66 +1259,9 @@ export default function ProgramsSection({ locale }: { locale: string }) {
         </div>
       </div>
 
-      {/* ---- Squares + partial ink panel ----------------------------
-          LEFT column: one silhouette per degree level, laid on its side
-          (rotated 90° anti-clockwise), on white.
-          RIGHT column: the five cards. The ink panel starts exactly
-          where the cards start and bleeds past them to the right edge —
-          so it never spans the full width of the screen, and its
-          inset-y-0 height means it never spans the section either.
-          `pr-*` on the GRID shortens the card column while the
-          absolutely-positioned ink ignores that padding (it resolves
-          against the padding box), which is what makes the ink peek out
-          to the right of the cards. ------------------------------- */}
-      <div className="mt-12 pl-6 lg:pl-12">
-        <div
-          data-vanim
-          className="relative grid grid-cols-[3.75rem_1fr] pr-8 sm:grid-cols-[4.5rem_1fr] sm:pr-14"
-        >
-          <div
-            aria-hidden="true"
-            data-navbar="black"
-            className="pointer-events-none absolute inset-y-0 right-0 left-[3.75rem] bg-ink sm:left-[4.5rem]"
-          />
-
-          {LEVELS.map((lv, i) => {
-            const s = SILHOUETTES[i % SILHOUETTES.length];
-            return (
-              <Fragment key={lv.slug}>
-                {/* Square — silhouette rotated 90° anti-clockwise */}
-                <div
-                  aria-hidden="true"
-                  className="flex items-center justify-center pr-2"
-                >
-                  <div className="relative aspect-square w-full -rotate-90 overflow-hidden">
-                    <Image
-                      src={s.src}
-                      alt=""
-                      aria-hidden="true"
-                      width={s.w}
-                      height={s.h}
-                      className="absolute max-w-none select-none"
-                      style={tileFitStyle(s)}
-                    />
-                  </div>
-                </div>
-
-                {/* Card — sits on the ink. `pl-6` keeps the copy off the
-                    ink's left edge (the panel starts exactly where the
-                    card column starts, per the wireframe); `pr-4` keeps
-                    it clear of the panel's right peek. */}
-                <Link
-                  href={`/${locale}/programs/${lv.slug}`}
-                  className={`relative flex flex-col gap-4 py-7 pl-6 pr-4 ${
-                    i > 0 ? "border-t border-white/15" : ""
-                  }`}
-                >
-                  {cardBody(lv, i, true)}
-                </Link>
-              </Fragment>
-            );
-          })}
-        </div>
+      {/* ---- Level cards — blue / ink, ghost silhouette behind ---- */}
+      <div className="mt-12 grid gap-3 px-6 sm:grid-cols-2 sm:gap-4 lg:px-12">
+        {LEVELS.map((lv, i) => renderCard(lv, i, false))}
       </div>
 
       {/* ---- Closing buttons — back on white ---- */}
